@@ -1911,21 +1911,28 @@ button {
   overflow: hidden;
   border: 1.5px solid var(--gold);
   border-radius: 16px;
+  /* Lets the track below cap its height from the carousel's width (cqw). */
+  container-type: inline-size;
 }
 /* Square at full lesson width would fill the screen, so it stays smaller and centred. */
 .carousel[data-ratio="1:1"] {
   max-width: 520px;
   margin-inline: auto;
 }
+/*
+ * The carousel is as tall as its tallest slide, but never taller than its shape (--cap): 16:9, or
+ * square. Pictures and videos below are sized from --cap so they always fit.
+ */
 .carousel__track {
+  --cap: calc(100cqw * 9 / 16);
   display: flex;
-  aspect-ratio: 16 / 9;
+  max-height: var(--cap);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 .carousel[data-ratio="1:1"] .carousel__track {
-  aspect-ratio: 1;
+  --cap: 100cqw;
 }
 .carousel__track::-webkit-scrollbar {
   display: none;
@@ -1935,24 +1942,22 @@ button {
   min-width: 0;
   padding: 18px 20px;
   overflow-wrap: anywhere;
-  /* The slide keeps its shape, so content taller than it scrolls inside. */
+  /* Content taller than the carousel's shape scrolls inside the slide. */
   overflow-y: auto;
   scroll-snap-align: start;
-  /* Lets the pictures and videos below be sized from the slide's height (cqh). */
-  container-type: size;
 }
 /* Wide enough for two columns in a square carousel too. */
 .rich .carousel__slide [data-layout="columns"] {
   --stack-below: 420px;
 }
 /*
- * A picture or video alone in its column stays in view, centred in the slide, while the column beside
- * it scrolls. Both keep their own shape and always fit the slide, the video with its controls.
+ * A picture or video alone in its column stays in view while a longer column beside it scrolls.
+ * Both keep their own shape and always fit the slide (--cap less its padding), the video with its controls.
  */
 .carousel__slide [data-layout="column"]:has(> img:only-child, > .video-player:only-child) {
   position: sticky;
   top: 0; /* Measured from inside the slide's padding. */
-  height: 100cqh;
+  align-self: flex-start;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1973,15 +1978,15 @@ button {
   margin-left: auto;
 }
 .carousel__slide [data-layout="column"] > img:only-child {
-  max-height: 100%;
+  max-height: calc(var(--cap) - 36px);
 }
 .carousel__slide [data-layout="column"] > img:not([data-ratio]):only-child {
   object-fit: contain;
 }
 .carousel__slide [data-layout="column"] > .video-player:only-child {
-  width: min(var(--size, 100%), calc((100cqh - 80px) * var(--shape, 16 / 9)));
+  width: min(var(--size, 100%), calc((var(--cap) - 36px - 80px) * var(--shape, 16 / 9)));
 }
-/* Phones are too narrow for 16:9 or 1:1 to fit a slide, so every carousel is one height, with stacked columns scrolling inside. */
+/* Phones are too narrow for 16:9 or 1:1 to fit a slide, so carousels there go up to one fixed height, with stacked columns scrolling inside. */
 @media (max-width: 540px) {
   /* Nearly the width of the screen, whatever padding the lesson has. */
   .rich .carousel {
@@ -1997,8 +2002,7 @@ button {
     padding: 14px;
   }
   .carousel .carousel__track {
-    height: 480px;
-    aspect-ratio: auto !important;
+    --cap: 480px !important;
   }
   .carousel__slide [data-layout="column"]:has(> img:only-child, > .video-player:only-child) {
     position: static;
@@ -2012,8 +2016,9 @@ button {
     margin: 0 auto 1em;
   }
 }
-/* A slide holding one picture or video is filled by it. */
+/* A slide holding one picture or video is filled by it, at the carousel's full shape. */
 .carousel__slide:has(> img:only-child, > .video-player:only-child, > [data-youtube-video]:only-child) {
+  height: var(--cap);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2051,7 +2056,7 @@ button {
   aspect-ratio: auto;
 }
 .carousel__slide > .video-player[data-ratio]:only-child {
-  width: min(var(--size, 100%), calc((100cqh - 80px) * var(--shape, 16 / 9)));
+  width: min(var(--size, 100%), calc((var(--cap) - 80px) * var(--shape, 16 / 9)));
   height: auto;
 }
 .carousel__slide > [data-youtube-video]:only-child {
