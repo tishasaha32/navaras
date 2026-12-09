@@ -4,6 +4,7 @@ import { Fragment } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { mergeAttributes, Node, NodeViewWrapper, ReactNodeViewRenderer, type Command, type JSONContent, type NodeViewProps } from "@tiptap/react";
 import { AudioPlayer, VideoPlayer } from "@/components/MediaPlayer";
+import MetronomePlayer from "@/components/Metronome";
 import { embedUrl } from "@/lib/video";
 
 type MediaKind = "audio" | "video";
@@ -19,6 +20,12 @@ declare module "@tiptap/core" {
       addSlide: () => ReturnType;
       /** Takes the blocks out of the carousel around the cursor. */
       unsetCarousel: () => ReturnType;
+      insertMetronome: () => ReturnType;
+      insertTabs: () => ReturnType;
+      /** Adds a tab after the one around the cursor and moves the cursor into it. */
+      addTab: (title: string) => ReturnType;
+      /** Takes the blocks out of the tabs around the cursor. */
+      unsetTabs: () => ReturnType;
     };
   }
 }
@@ -438,6 +445,133 @@ export const Carousel = Node.create({
         },
 
       unsetCarousel: () => unwrap(this.name),
+    };
+  },
+});
+
+/** A tāla metronome learners can play. It has no settings of its own; the lesson shows the same player. */
+export const Metronome = Node.create({
+  name: "metronome",
+  group: "block",
+  atom: true,
+  draggable: true,
+
+  addAttributes() {
+    return {
+      /** Limits the tālas to one music system, e.g. for a metronome inside a "Hindustani" tab. */
+      system: {
+        default: null,
+        parseHTML: (el) => el.getAttribute("data-system"),
+        renderHTML: (attrs) => (attrs.system ? { "data-system": attrs.system } : {}),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'div[data-layout="metronome"]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes(HTMLAttributes, { "data-layout": "metronome" })];
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(function MetronomeView({ node }: NodeViewProps) {
+      return (
+        <NodeViewWrapper contentEditable={false}>
+          <MetronomePlayer key={node.attrs.system ?? "any"} system={node.attrs.system ?? undefined} />
+        </NodeViewWrapper>
+      );
+    });
+  },
+
+  addCommands() {
+    return {
+      insertMetronome:
+        () =>
+        ({ chain }) =>
+          chain()
+            .insertContent({ type: this.name })
+            // As with audio and video: move to text after the block so typing doesn't replace it.
+            .command(({ tr, state }) => {
+              if (!(tr.selection instanceof NodeSelection)) return true;
+              const pos = tr.selection.to;
+              if (!tr.doc.resolve(pos).nodeAfter?.isTextblock) tr.insert(pos, state.schema.nodes.paragraph.create());
+              tr.setSelection(TextSelection.create(tr.doc, pos + 1));
+              return true;
+            })
+            .run(),
+    };
+  },
+});
+
+/** What a tab can hold: anything a lesson can, except more tabs. */
+const TAB_CONTENT = `(${BLOCKS} | layoutColumns | layoutBox | carousel | metronome)+`;
+
+export const Tab = Node.create({
+  name: "tab",
+  content: TAB_CONTENT,
+  isolating: true,
+
+  addAttributes() {
+    return {
+      title: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-title") ?? "",
+        renderHTML: (attrs) => ({ "data-title": attrs.title }),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'div[data-layout="tab"]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes(HTMLAttributes, { "data-layout": "tab" }), 0];
+  },
+});
+
+/** Named tabs of any content. The editor stacks them; lessons show one at a time (components/Tabs.tsx). */
+export const Tabs = Node.create({
+  name: "tabs",
+  group: "block",
+  content: "tab+",
+  isolating: true,
+
+  parseHTML() {
+    return [{ tag: 'div[data-layout="tabs"]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes(HTMLAttributes, { "data-layout": "tabs" }), 0];
+  },
+
+  addCommands() {
+    return {
+      insertTabs: () =>
+        insertLayout(this.name, [
+          { ...paragraphs("tab"), attrs: { title: "Tab 1" } },
+          { ...paragraphs("tab"), attrs: { title: "Tab 2" } },
+        ]),
+
+      addTab:
+        (title) =>
+        ({ state, tr, dispatch }) => {
+          const { $from } = state.selection;
+          for (let d = $from.depth; d > 0; d--) {
+            if ($from.node(d).type.name !== "tab") continue;
+            const pos = $from.after(d);
+            if (dispatch) {
+              tr.insert(pos, state.schema.nodes.tab.createAndFill({ title })!);
+              tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
+            }
+            return true;
+          }
+          return false;
+        },
+
+      unsetTabs: () => unwrap(this.name),
     };
   },
 });

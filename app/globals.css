@@ -3256,3 +3256,269 @@ body:has(.reader) .site-footer {
   font-size: clamp(26px, 4vw, 36px);
   font-weight: 600;
 }
+
+/* Tāla metronome (components/Metronome.tsx), inserted in lessons from the editor's Insert menu. */
+.metronome {
+  margin: 1.2em 0;
+  padding: 18px;
+  border: 1.5px solid var(--gold);
+  border-radius: 16px;
+  background: var(--ivory);
+  font-family: var(--font-body);
+}
+.metronome__steps {
+  display: grid;
+  gap: 12px;
+}
+.metronome__step {
+  display: grid;
+  gap: 6px;
+}
+.metronome__step-label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.metronome__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.metronome__options button {
+  display: grid;
+  gap: 1px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.metronome__options button span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.metronome__options button[aria-pressed="true"] {
+  border-color: var(--rose);
+  background: var(--blush);
+}
+.metronome__title {
+  margin: 16px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+}
+.metronome__title strong {
+  color: var(--ink);
+}
+.metronome__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 18px;
+}
+.metronome__play {
+  min-width: 104px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rose);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.metronome__play[aria-pressed="true"] {
+  background: var(--maroon);
+}
+.metronome__field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.metronome__field select {
+  height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line-input);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.metronome__tempo {
+  flex: 1 1 200px;
+}
+.metronome__tempo strong {
+  color: var(--ink);
+}
+.metronome__tempo input {
+  width: 100%;
+  height: 40px;
+  accent-color: var(--rose);
+}
+.metronome__speeds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.metronome__speeds button {
+  display: grid;
+  gap: 1px;
+  padding: 8px 4px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.metronome__speeds button strong {
+  font-size: 18px;
+}
+.metronome__speeds button span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.metronome__speeds button[aria-pressed="true"] {
+  border-color: var(--rose);
+  background: var(--blush);
+}
+.metronome__cycle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 16px;
+}
+.metronome__section {
+  display: grid;
+  gap: 4px;
+}
+.metronome__mark {
+  color: var(--rose-deep);
+  font-weight: 700;
+  font-size: 13px;
+}
+.metronome__beats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.metronome__beat {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+  transition: background 60ms, transform 60ms;
+}
+.metronome__beat[data-sam] {
+  border-color: var(--gold);
+}
+.metronome__beat[data-active] {
+  border-color: var(--rose);
+  background: var(--gold-soft);
+  transform: scale(1.06);
+}
+.metronome__beat[data-sam][data-active] {
+  background: var(--rose);
+  color: #fff;
+}
+.metronome__num {
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1;
+}
+.metronome__label {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.metronome__status {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 540px) {
+  .metronome { padding: 14px; }
+  .metronome__beat { width: 46px; height: 50px; }
+  .metronome__speeds button span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metronome__beat { transition: none; transform: none !important; }
+}
+.metronome__bols {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.metronome__bols p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.7;
+}
+.metronome__bol {
+  margin-right: 0.35em;
+  padding: 1px 3px;
+  border-radius: 6px;
+  transition: background 60ms;
+}
+.metronome__bol[data-active] {
+  background: var(--gold-soft);
+  color: var(--maroon-deep);
+}
+.metronome__bar {
+  margin-right: 0.35em;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* Tabs (components/Tabs.tsx): a layout block the editor can add; each tab holds any content. */
+.tabs {
+  margin: 1.2em 0;
+}
+.tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1.5px solid var(--line-gold);
+}
+.tabs__tab {
+  margin-bottom: -1.5px;
+  padding: 10px 18px;
+  border: 1.5px solid transparent;
+  border-radius: 12px 12px 0 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tabs__tab:hover {
+  color: var(--maroon);
+}
+.tabs__tab[aria-selected="true"] {
+  border-color: var(--line-gold);
+  border-bottom-color: var(--cream);
+  background: var(--cream);
+  color: var(--rose-deep);
+}
+.tabs__panel {
+  padding-top: 4px;
+}
+.tabs__panel > :first-child {
+  margin-top: 0.8em;
+}

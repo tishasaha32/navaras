@@ -1570,3 +1570,36 @@ textarea.adm-input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Every tab stays on show while editing, labelled with its name; the public page shows one at a time. */
+.rte__content [data-layout="tabs"] {
+  margin: 1em 0;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  border: 1.5px solid var(--a-accent);
+  border-radius: 12px;
+}
+.rte__content [data-layout="tab"] {
+  position: relative;
+  min-width: 0;
+  min-height: 96px;
+  padding: 32px 12px 10px;
+  border: 1px dashed var(--a-input);
+  border-radius: 10px;
+}
+.rte__content [data-layout="tab"]::before {
+  content: "Tab · " attr(data-title);
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--a-muted);
+  pointer-events: none;
+}
+.rte__content [data-layout="tab"] > :first-child {
+  margin-top: 0;
+}
+.rte__content [data-layout="tab"] > :last-child {
+  margin-bottom: 0;
+}

@@ -21,7 +21,14 @@ export function sanitizeRichText(html: string): string {
       img: ["src", "alt", "title", "loading", "data-original", MEDIA_ALIGN, MEDIA_RATIO],
       audio: ["src", "title", "controls", { name: "preload", values: ["metadata"] }],
       video: ["src", "title", "controls", "playsinline", { name: "preload", values: ["metadata"] }, MEDIA_ALIGN, MEDIA_RATIO],
-      div: ["data-youtube-video", { name: "data-layout", values: ["columns", "column", "box", "carousel", "slide"] }, { name: "data-ratio", values: ["16:9", "1:1"] }],
+      div: [
+        "data-youtube-video",
+        { name: "data-layout", values: ["columns", "column", "box", "carousel", "slide", "metronome", "tabs", "tab"] },
+        { name: "data-ratio", values: ["16:9", "1:1"] },
+        // A metronome's music system (components/Metronome.tsx) and a tab's name (plain text).
+        { name: "data-system", values: ["hindustani", "carnatic"] },
+        "data-title",
+      ],
       iframe: ["src", "width", "height", "allowfullscreen", "allow", "title", MEDIA_ALIGN, MEDIA_RATIO],
       th: ["colspan", "rowspan", "colwidth", "style"],
       td: ["colspan", "rowspan", "colwidth", "style"],

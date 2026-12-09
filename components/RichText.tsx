@@ -1,5 +1,7 @@
 import parse, { attributesToProps, domToReact, Element, type DOMNode, type HTMLReactParserOptions } from "html-react-parser";
 import Carousel from "./Carousel";
+import Metronome, { MUSIC_SYSTEMS, type MusicSystem } from "./Metronome";
+import Tabs from "./Tabs";
 import { AudioPlayer, VideoPlayer } from "./MediaPlayer";
 
 const options: HTMLReactParserOptions = {
@@ -14,6 +16,14 @@ const options: HTMLReactParserOptions = {
           <table {...attributesToProps(node.attribs)}>{domToReact(node.children as DOMNode[], options)}</table>
         </div>
       );
+    }
+    if (node.attribs["data-layout"] === "metronome") {
+      const system = MUSIC_SYSTEMS.find((m) => m.value === node.attribs["data-system"])?.value as MusicSystem | undefined;
+      return <Metronome system={system} />;
+    }
+    if (node.attribs["data-layout"] === "tabs") {
+      const tabs = node.children.filter((c) => c instanceof Element);
+      return <Tabs tabs={tabs.map((t) => ({ title: t.attribs["data-title"] ?? "", content: domToReact(t.children as DOMNode[], options) }))} />;
     }
     if (node.attribs["data-layout"] === "carousel") {
       const slides = node.children.filter((c) => c instanceof Element);

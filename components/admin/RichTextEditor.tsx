@@ -14,7 +14,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActionResult } from "@/app/admin/actions";
 import { MAX_AUDIO_MB, MAX_VIDEO_MB } from "@/lib/content/hub";
 import CropDialog from "./CropDialog";
-import { Audio, CAROUSEL_RATIOS, Carousel, CarouselSlide, Column, Columns, LayoutBox, MEDIA_RATIOS, ResizableImage, ResizableYoutube, Video } from "./RichTextBlocks";
+import { MUSIC_SYSTEMS } from "@/components/Metronome";
+import { Audio, CAROUSEL_RATIOS, Carousel, CarouselSlide, Column, Columns, LayoutBox, MEDIA_RATIOS, Metronome, Tab, Tabs, ResizableImage, ResizableYoutube, Video } from "./RichTextBlocks";
 
 type Props = {
   id: string;
@@ -96,6 +97,9 @@ export default function RichTextEditor({ id, value, onChange, placeholder, inval
       LayoutBox,
       Carousel,
       CarouselSlide,
+      Metronome,
+      Tabs,
+      Tab,
       CharacterCount,
     ],
     content: value,
@@ -132,6 +136,8 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
     editor,
     selector: ({ editor: e }) => {
       const carousel = findParentNode((n) => n.type.name === "carousel")(e.state.selection)?.node;
+      const tabs = findParentNode((n) => n.type.name === "tabs")(e.state.selection)?.node;
+      const tab = findParentNode((n) => n.type.name === "tab")(e.state.selection)?.node;
       const media = ["image", "video", "youtube"].find((type) => e.isActive(type)) ?? "";
       return {
         block: e.isActive("heading", { level: 2 }) ? "h2" : e.isActive("heading", { level: 3 }) ? "h3" : e.isActive("heading", { level: 4 }) ? "h4" : "p",
@@ -151,6 +157,10 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
         table: e.isActive("table"),
         layout: e.isActive("layoutColumns") ? "2 columns" : e.isActive("layoutBox") ? "Bordered box" : "",
         slides: carousel?.childCount ?? 0,
+        tabs: tabs?.childCount ?? 0,
+        tabTitle: (tab?.attrs.title as string | undefined) ?? "",
+        metronome: e.isActive("metronome"),
+        metronomeSystem: e.isActive("metronome") ? ((e.getAttributes("metronome").system as string | null) ?? "") : "",
         ratio: carousel?.attrs.ratio as string | undefined,
         media,
         mediaAlign: media ? (e.getAttributes(media).align as string) : "",
@@ -205,6 +215,22 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
     } finally {
       setUploading(null);
     }
+  };
+
+  const askTabName = (current: string) => {
+    const name = window.prompt("Tab name", current);
+    return name === null ? null : name.trim() || current;
+  };
+  const renameTab = () => {
+    const title = askTabName(s.tabTitle);
+    if (title !== null) chain().updateAttributes("tab", { title }).run();
+  };
+  const addTab = () => {
+    const title = askTabName(`Tab ${s.tabs + 1}`);
+    if (title !== null) chain().addTab(title).run();
+  };
+  const deleteTab = () => {
+    if (window.confirm(`Delete the “${s.tabTitle || "this"}” tab and everything in it?`)) chain().deleteNode("tab").run();
   };
 
   const addVideo = () => {
@@ -320,6 +346,8 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
           <Item label="One column with border" disabled={Boolean(s.layout)} onClick={() => chain().wrapIn("layoutBox").run()} icon={<Icon d="M4 5h16v14H4zM8 10h8M8 14h8" />} />
           <Item label="Carousel" disabled={s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertCarousel().run()} icon={<Icon d="M7 5h10v14H7zM3 8v8M21 8v8" />} />
           <div className="rte__menu-line" />
+          <Item label="Tāla metronome" disabled={s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertMetronome().run()} icon={<Icon d="M9 3h6l4 18H5zM12 17l5-11M8 14h8" />} />
+          <Item label="Tabs" disabled={s.tabs > 0 || s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertTabs().run()} icon={<Icon d="M3 9h18v11H3zM3 9V5h6v4M9 5h6v4" />} />
           <Item label="Quote or shloka" active={s.quote} onClick={() => chain().toggleBlockquote().run()} icon={<Icon d="M7 7h4v4H8v3M14 7h4v4h-3v3" />} />
           <Item label="Divider" onClick={() => chain().setHorizontalRule().run()} icon={<Icon d="M4 12h16" />} />
         </Menu>
@@ -408,6 +436,33 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
           <TextBtn danger onClick={() => chain().deleteNode("carousel").run()}>
             Delete carousel
           </TextBtn>
+        </div>
+      )}
+
+      {s.tabs > 0 && (
+        <div className="rte__table-tools" role="group" aria-label="Tabs">
+          <span>Tabs{s.tabTitle ? ` · ${s.tabTitle}` : ""}:</span>
+          <TextBtn onClick={renameTab}>Rename tab</TextBtn>
+          <TextBtn onClick={addTab}>+ Tab</TextBtn>
+          {s.tabs > 1 && <TextBtn onClick={deleteTab}>− Tab</TextBtn>}
+          <TextBtn onClick={() => chain().unsetTabs().run()}>Remove tabs, keep content</TextBtn>
+          <TextBtn danger onClick={() => window.confirm("Delete all the tabs and everything in them?") && chain().deleteNode("tabs").run()}>
+            Delete tabs
+          </TextBtn>
+        </div>
+      )}
+
+      {s.metronome && (
+        <div className="rte__table-tools" role="group" aria-label="Metronome">
+          <span>Metronome tālas:</span>
+          <TextBtn active={!s.metronomeSystem} onClick={() => chain().updateAttributes("metronome", { system: null }).run()}>
+            All systems
+          </TextBtn>
+          {MUSIC_SYSTEMS.map((m) => (
+            <TextBtn key={m.value} active={s.metronomeSystem === m.value} onClick={() => chain().updateAttributes("metronome", { system: m.value }).run()}>
+              {m.label} only
+            </TextBtn>
+          ))}
         </div>
       )}
 
