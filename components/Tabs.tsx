@@ -6,9 +6,11 @@ import { useId, useRef, useState } from "react";
  * Tabs of any content, added in the lesson editor. Every panel stays mounted (just hidden), so
  * choices made inside one, like a metronome's tāla, survive switching tabs.
  */
-export default function Tabs({ tabs }: { tabs: { title: string; content: React.ReactNode }[] }) {
+export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; content: React.ReactNode }[]; id?: string }) {
   const [active, setActive] = useState(0);
-  const id = useId();
+  // A given id (from the lesson text) is the same on the server and in the browser; useId is the fallback.
+  const fallbackId = useId();
+  const id = givenId ?? fallbackId;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
   const select = (i: number) => {

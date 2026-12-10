@@ -346,7 +346,13 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
           <Item label="One column with border" disabled={Boolean(s.layout)} onClick={() => chain().wrapIn("layoutBox").run()} icon={<Icon d="M4 5h16v14H4zM8 10h8M8 14h8" />} />
           <Item label="Carousel" disabled={s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertCarousel().run()} icon={<Icon d="M7 5h10v14H7zM3 8v8M21 8v8" />} />
           <div className="rte__menu-line" />
-          <Item label="Tāla metronome" disabled={s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertMetronome().run()} icon={<Icon d="M9 3h6l4 18H5zM12 17l5-11M8 14h8" />} />
+          <SubMenu label="Tāla metronome" disabled={s.slides > 0 || Boolean(s.layout) || s.table} icon={<Icon d="M9 3h6l4 18H5zM12 17l5-11M8 14h8" />}>
+            <Item label="All systems" onClick={() => chain().insertMetronome().run()} icon={<Icon d="M4 6h16M4 12h16M4 18h16" />} />
+            <div className="rte__menu-line" />
+            {MUSIC_SYSTEMS.map((m) => (
+              <Item key={m.value} label={m.label} onClick={() => chain().insertMetronome(m.value).run()} icon={<span className="rte__dot" />} />
+            ))}
+          </SubMenu>
           <Item label="Tabs" disabled={s.tabs > 0 || s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertTabs().run()} icon={<Icon d="M3 9h18v11H3zM3 9V5h6v4M9 5h6v4" />} />
           <Item label="Quote or shloka" active={s.quote} onClick={() => chain().toggleBlockquote().run()} icon={<Icon d="M7 7h4v4H8v3M14 7h4v4h-3v3" />} />
           <Item label="Divider" onClick={() => chain().setHorizontalRule().run()} icon={<Icon d="M4 12h16" />} />
@@ -454,15 +460,17 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
 
       {s.metronome && (
         <div className="rte__table-tools" role="group" aria-label="Metronome">
-          <span>Metronome tālas:</span>
-          <TextBtn active={!s.metronomeSystem} onClick={() => chain().updateAttributes("metronome", { system: null }).run()}>
-            All systems
-          </TextBtn>
-          {MUSIC_SYSTEMS.map((m) => (
-            <TextBtn key={m.value} active={s.metronomeSystem === m.value} onClick={() => chain().updateAttributes("metronome", { system: m.value }).run()}>
-              {m.label} only
-            </TextBtn>
-          ))}
+          <label className="rte__inline-field">
+            <span>Metronome tāla system:</span>
+            <select value={s.metronomeSystem} onChange={(e) => chain().updateAttributes("metronome", { system: e.target.value || null }).run()}>
+              <option value="">All systems</option>
+              {MUSIC_SYSTEMS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       )}
 
@@ -607,13 +615,80 @@ function Menu({ label, active, button, children }: { label: string; active?: boo
           aria-label={label}
           style={{ ...at, width: MENU_WIDTH }}
           onClick={(e) => {
-            if ((e.target as HTMLElement).closest("button")) setAt(null);
+            const button = (e.target as HTMLElement).closest("button");
+            if (button && !button.hasAttribute("aria-haspopup")) setAt(null);
           }}
         >
           {children}
         </div>
       )}
     </>
+  );
+}
+
+/** An item in a Menu that opens a second list beside it, on hover or click (and the arrow keys). */
+function SubMenu({ label, icon, disabled, children }: { label: string; icon: ReactNode; disabled?: boolean; children: ReactNode }) {
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const closing = useRef<number>(0);
+
+  const open = () => {
+    window.clearTimeout(closing.current);
+    if (disabled || at) return;
+    const r = trigger.current!.getBoundingClientRect();
+    const right = r.right + 4 + MENU_WIDTH <= window.innerWidth;
+    setAt({ top: Math.min(r.top - 6, window.innerHeight - 340), left: right ? r.right + 4 : r.left - MENU_WIDTH - 4 });
+  };
+  // A short delay lets the pointer cross the gap between the item and the list.
+  const close = () => {
+    closing.current = window.setTimeout(() => setAt(null), 200);
+  };
+  useEffect(() => () => window.clearTimeout(closing.current), []);
+
+  return (
+    <div onMouseEnter={open} onMouseLeave={close}>
+      <button
+        ref={trigger}
+        type="button"
+        className="rte__item"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={Boolean(at)}
+        disabled={disabled}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => (at ? setAt(null) : open())}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") {
+            open();
+            requestAnimationFrame(() => panel.current?.querySelector("button")?.focus());
+          }
+        }}
+      >
+        <span className="rte__item-icon">{icon}</span>
+        {label}
+        <span className="rte__item-more" aria-hidden="true">
+          ›
+        </span>
+      </button>
+      {at && (
+        <div
+          ref={panel}
+          className="rte__menu"
+          role="menu"
+          aria-label={label}
+          style={{ ...at, width: MENU_WIDTH }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") {
+              setAt(null);
+              trigger.current?.focus();
+            }
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
   );
 }
 

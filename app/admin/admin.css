@@ -1603,3 +1603,28 @@ textarea.adm-input {
 .rte__content [data-layout="tab"] > :last-child {
   margin-bottom: 0;
 }
+.rte__item-more {
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--a-muted);
+}
+.rte__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--a-muted);
+}
+.rte__inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rte__inline-field select {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--a-input);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}

@@ -20,7 +20,8 @@ declare module "@tiptap/core" {
       addSlide: () => ReturnType;
       /** Takes the blocks out of the carousel around the cursor. */
       unsetCarousel: () => ReturnType;
-      insertMetronome: () => ReturnType;
+      /** Inserts a metronome, limited to one tāla system when `system` is given. */
+      insertMetronome: (system?: string | null) => ReturnType;
       insertTabs: () => ReturnType;
       /** Adds a tab after the one around the cursor and moves the cursor into it. */
       addTab: (title: string) => ReturnType;
@@ -488,10 +489,10 @@ export const Metronome = Node.create({
   addCommands() {
     return {
       insertMetronome:
-        () =>
+        (system = null) =>
         ({ chain }) =>
           chain()
-            .insertContent({ type: this.name })
+            .insertContent({ type: this.name, attrs: { system } })
             // As with audio and video: move to text after the block so typing doesn't replace it.
             .command(({ tr, state }) => {
               if (!(tr.selection instanceof NodeSelection)) return true;

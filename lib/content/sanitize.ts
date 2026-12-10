@@ -26,7 +26,7 @@ export function sanitizeRichText(html: string): string {
         { name: "data-layout", values: ["columns", "column", "box", "carousel", "slide", "metronome", "tabs", "tab"] },
         { name: "data-ratio", values: ["16:9", "1:1"] },
         // A metronome's music system (components/Metronome.tsx) and a tab's name (plain text).
-        { name: "data-system", values: ["hindustani", "carnatic"] },
+        { name: "data-system", values: ["hindustani", "carnatic", "kathakali", "sattriya", "manipuri", "odissi"] },
         "data-title",
       ],
       iframe: ["src", "width", "height", "allowfullscreen", "allow", "title", MEDIA_ALIGN, MEDIA_RATIO],
