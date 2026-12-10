@@ -174,8 +174,12 @@ const slot = <S>(sample: string, ...synth: S[]): Slot<S> => ({ sample, synth });
 const TABLA_SYLLABLES: [string, Slot<TablaStroke>[]][] = [
   ["tirakiTa", [slot("ti", "ti"), slot("ra", "ti"), slot("ke", "ka"), slot("te", "ti")]],
   ["tirakita", [slot("ti", "ti"), slot("ra", "ti"), slot("ke", "ka"), slot("te", "ti")]],
+  ["tiTa", [slot("ti", "ti"), slot("te", "ti")]],
   ["dhin", [slot("dhin", "tin", "ge")]],
   ["dhi", [slot("dhin", "tin", "ge")]],
+  // Chautaal's din (दिं), from the pakhawaj, is played as dhin on the tabla.
+  ["din", [slot("dhin", "tin", "ge")]],
+  ["di", [slot("dhin", "tin", "ge")]],
   ["dha", [slot("dha", "na", "ge")]],
   ["ghe", [slot("ge", "ge")]],
   ["kaR", [slot("kat", "ka")]],

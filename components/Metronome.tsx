@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { loadDrum, playBol, type Drum } from "./drums";
@@ -50,9 +50,13 @@ const HINDUSTANI: Tala[] = [
   hindustani("Kaharva", [4, 4], ["X", "0"], "dhā ge na ti na ka dhi na"),
   hindustani("Jhaptaal", [2, 3, 2, 3], ["X", "2", "0", "3"], "dhī nā dhī dhī nā tī nā dhī dhī nā"),
   hindustani("Ektaal", [2, 2, 2, 2, 2, 2], ["X", "0", "2", "0", "3", "4"], "dhin dhin dhāge tirakiṭa tū nā kat tā dhāge tirakiṭa dhī nā"),
+  hindustani("Chautaal", [2, 2, 2, 2, 2, 2], ["X", "0", "2", "0", "3", "4"], "dhā dhā dīṃ tā kiṭa dhā dīṃ tā tiṭa kata gadi gana"),
+  // Deepchandi's ऽ beats are held, so they stay silent.
+  hindustani("Deepchandi", [3, 4, 3, 4], ["X", "2", "0", "3"], `dhā dhin ${REST} dhā dhā tin ${REST} tā tin ${REST} dhā dhā dhin ${REST}`),
   hindustani("Dhamaar", [5, 2, 3, 4], ["X", "2", "0", "3"], `ka dhi ṭa dhi ṭa dhā ${REST} ga ti ṭa ti ṭa tā ${REST}`),
   hindustani("Pancham Sawari", [3, 4, 4, 4], ["X", "2", "0", "3"], "dhī nā dhīdhī kat dhīdhī nādhī dhīnā tīkaṛ tīnā tirakiṭa tūnā kattā dhīdhī nādhī dhīnā"),
   hindustani("Teentaal", [4, 4, 4, 4], ["X", "2", "0", "3"], "dhā dhin dhin dhā dhā dhin dhin dhā dhā tin tin tā tā dhin dhin dhā"),
+  hindustani("Tilwada", [4, 4, 4, 4], ["X", "2", "0", "3"], "dhā tirakiṭa dhin dhin dhā dhā tin tin tā tirakiṭa dhin dhin dhā dhā dhin dhin"),
 ];
 
 /* ---------- Carnatic ---------- */
@@ -521,14 +525,18 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
               <p>
                 {sections.map((sec, g) => (
                   <Fragment key={g}>
-                    {g > 0 && system === "hindustani" && <span className="metronome__bar">| </span>}
-                    {sec.beats.map((b) => (
-                      <Fragment key={b}>
-                        <span className="metronome__bol" data-active={b === beat || undefined}>
-                          {tala.bols[b]}
-                        </span>{" "}
-                      </Fragment>
-                    ))}
+                    {/* A vibhāg never breaks across lines; its bar stays at its end. */}
+                    <span className="metronome__vibhag">
+                      {sec.beats.map((b, i) => (
+                        <Fragment key={b}>
+                          {i > 0 && " "}
+                          <span className="metronome__bol" data-active={b === beat || undefined}>
+                            {tala.bols[b]}
+                          </span>
+                        </Fragment>
+                      ))}
+                      {g < sections.length - 1 && system === "hindustani" && <span className="metronome__bar"> |</span>}
+                    </span>{" "}
                   </Fragment>
                 ))}
               </p>
@@ -572,7 +580,12 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
 
           <div className="metronome__cycle" aria-hidden="true">
             {sections.map((sec, g) => (
-              <div key={g} className="metronome__section">
+              <div
+                key={g}
+                className="metronome__section"
+                // On a phone each section's beats fill a grid: up to 6 in a row, longer ones in two rows.
+                style={{ "--cols": sec.beats.length <= 6 ? sec.beats.length : Math.ceil(sec.beats.length / 2) } as CSSProperties}
+              >
                 {sec.mark && <span className="metronome__mark">{sec.mark}</span>}
                 <div className="metronome__beats">
                   {sec.beats.map((b) => (
