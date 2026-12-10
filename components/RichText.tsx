@@ -1,6 +1,7 @@
 import parse, { attributesToProps, domToReact, Element, type DOMNode, type HTMLReactParserOptions } from "html-react-parser";
 import Carousel from "./Carousel";
-import Metronome, { MUSIC_SYSTEMS, type MusicSystem } from "./Metronome";
+import Metronome from "./Metronome";
+import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import Tabs from "./Tabs";
 import { AudioPlayer, VideoPlayer } from "./MediaPlayer";
 

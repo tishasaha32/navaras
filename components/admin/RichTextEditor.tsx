@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActionResult } from "@/app/admin/actions";
 import { MAX_AUDIO_MB, MAX_VIDEO_MB } from "@/lib/content/hub";
 import CropDialog from "./CropDialog";
-import { MUSIC_SYSTEMS } from "@/components/Metronome";
+import { MUSIC_SYSTEMS } from "@/lib/content/music-systems";
 import { Audio, CAROUSEL_RATIOS, Carousel, CarouselSlide, Column, Columns, LayoutBox, MEDIA_RATIOS, Metronome, Tab, Tabs, ResizableImage, ResizableYoutube, Video } from "./RichTextBlocks";
 
 type Props = {

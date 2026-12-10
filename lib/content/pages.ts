@@ -105,6 +105,42 @@ const landing: PageSchema = {
       ],
     },
     {
+      id: "tala",
+      title: "Tāla metronome feature",
+      desc: "The section under the top one that shows off the tāla metronome.",
+      fields: [
+        { k: "eyebrow", label: "Small label", t: "text", v: "New on Navaras" },
+        { k: "kicker", label: "Devanagari line", t: "text", v: "ताल" },
+        { k: "heading", label: "Heading", t: "area", help: HIGHLIGHT_HELP, v: "Practise every *tāla* with a real tabla and mridangam." },
+        {
+          k: "text",
+          label: "Text",
+          t: "area",
+          v: "A metronome made for Indian classical dance. Choose a tāla, press Play and keep time: the ṭhekā or sollu plays stroke by stroke while you see exactly where to clap, count and wave.",
+        },
+        {
+          k: "features",
+          label: "Feature points",
+          t: "list",
+          item: "Point",
+          items: "Points",
+          sub: [
+            { k: "title", label: "Title", t: "text" },
+            { k: "text", label: "Text", t: "text" },
+          ],
+          v: [
+            { title: "Hindustani & Carnatic", text: "Dadra to Teentaal, the five Chāpus and all 35 Sulādi tālas." },
+            { title: "Real tabla & mridangam", text: "Every bol and sollu played from real drum recordings." },
+            { title: "Clap, count and wave", text: "See where each tāli, finger and khāli falls as the beat moves." },
+            { title: "Any speed", text: "Practise at 0.5×, 1×, 2× or 4×, from 30 to 120 beats a minute." },
+          ],
+        },
+        { k: "soon", label: "Coming soon line", t: "text", v: "Coming soon: Kathakali · Sattriya · Manipuri · Odissi" },
+        { k: "btn", label: "Button", t: "text", v: "Open the metronome" },
+        { k: "btnh", label: "Button goes to", t: "text", v: "/tala-metronome" },
+      ],
+    },
+    {
       id: "hub",
       title: "Natyashastra Hub introduction",
       desc: "The maroon section that leads visitors into the Hub.",

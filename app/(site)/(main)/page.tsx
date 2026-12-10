@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArchImage, ArrowIcon, Divider, Highlight, Mandala, Toran, minCol } from "@/components/ui";
+import TalaFeature from "@/components/TalaFeature";
 import { section } from "@/lib/content/pages";
 import { getLive } from "@/lib/content/store";
 
@@ -7,6 +8,7 @@ export default async function Home() {
   const doc = (await getLive()).pages.landing;
   const hero = section(doc, "hero");
   const hub = section(doc, "hub");
+  const tala = section(doc, "tala");
   const services = section(doc, "services");
   return (
     <>
@@ -44,6 +46,20 @@ export default async function Home() {
           )}
         </div>
       </section>
+      )}
+
+      {/* TĀLA METRONOME FEATURE */}
+      {tala.visible && (
+        <TalaFeature
+          eyebrow={tala.text("eyebrow")}
+          kicker={tala.text("kicker")}
+          heading={tala.text("heading")}
+          text={tala.text("text")}
+          features={tala.list("features").filter((f) => f.title)}
+          soon={tala.text("soon")}
+          btn={tala.text("btn")}
+          href={tala.text("btnh") || "/tala-metronome"}
+        />
       )}
 
       {/* NATYASHASTRA HUB INTRO */}

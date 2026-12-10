@@ -2,16 +2,8 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 
-/** Tāla systems a metronome can be set to. Keep in step with the sanitiser's allow-list (lib/content/sanitize.ts). */
-export const MUSIC_SYSTEMS = [
-  { value: "hindustani", label: "Hindustani" },
-  { value: "carnatic", label: "Carnatic" },
-  { value: "kathakali", label: "Kathakali" },
-  { value: "sattriya", label: "Sattriya" },
-  { value: "manipuri", label: "Manipuri" },
-  { value: "odissi", label: "Odissi" },
-] as const;
-export type MusicSystem = (typeof MUSIC_SYSTEMS)[number]["value"];
+import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
+import { loadDrum, playBol, type Drum } from "./drums";
 
 /** Systems whose tālas are written below; the rest show "coming soon" until theirs are added. */
 const READY: MusicSystem[] = ["hindustani", "carnatic"];
@@ -124,6 +116,20 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
 
 /* ---------- Player ---------- */
 
+type Voice = "drum" | "hands";
+
+/** The sound choices for each system, in order. */
+const VOICES: Record<"tabla" | "mridangam", { value: Voice; label: string; hint: string }[]> = {
+  tabla: [
+    { value: "drum", label: "Tabla", hint: "The ṭhekā on the tabla" },
+    { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
+  ],
+  mridangam: [
+    { value: "drum", label: "Mridangam", hint: "The sollu on the mridangam" },
+    { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
+  ],
+};
+
 const SPEEDS = [
   { value: 0.5, label: "0.5×", hint: "Half speed" },
   { value: 1, label: "1×", hint: "Base speed" },
@@ -170,17 +176,94 @@ function TaliKhali({ tala }: { tala: Tala }) {
       </div>
       <div className="metronome__map-bar" aria-hidden="true">
         {parts.map((p) => (
-          <div key={p.start} className="metronome__map-part" data-kind={p.khali ? "wave" : "clap"} style={{ flexGrow: p.size }}>
-            <span className="metronome__map-sign">{p.mark}</span>
-            <span className="metronome__map-beat">
-              {p.khali ? "Khāli" : "Tāli"} · {p.start}
-            </span>
-            <span className="metronome__map-ticks">
-              {Array.from({ length: p.size }, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
-          </div>
+          <MapPart key={p.start} kind={p.khali ? "wave" : "clap"} sign={p.mark} label={`${p.khali ? "Khāli" : "Tāli"} · ${p.start}`} size={p.size} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One section of the tāla map: its sign, where it starts, and a tick per beat. */
+function MapPart({ kind, sign, label, size, ticks }: { kind: string; sign: string; label: string; size: number; ticks?: string[] }) {
+  return (
+    <div className="metronome__map-part" data-kind={kind} style={{ flexGrow: size }}>
+      <span className="metronome__map-sign">{sign}</span>
+      <span className="metronome__map-beat">{label}</span>
+      <span className="metronome__map-ticks">
+        {Array.from({ length: size }, (_, i) => (
+          <i key={i} data-kind={ticks?.[i]} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * The Carnatic tāla at a glance, like the Hindustani tāli–khāli map: aksharas, aṅgas (Laghu, Druta,
+ * Anudruta) or, for a Chāpu, its claps and pauses, with the clap, count and wave on each beat.
+ */
+function AngaMap({ tala, family }: { tala: Tala; family: Family }) {
+  const kinds = tala.hands.map((_, b) => kindOf(tala, b));
+  const claps = kinds.filter((k) => k === "clap").length;
+  const waves = kinds.filter((k) => k === "wave").length;
+  const fingers = kinds.filter((k) => k === "finger").length;
+  const pauses = kinds.filter((k) => k === "pause").length;
+
+  // Sulādi: one part per aṅga. Chāpu: a part from each clap to the next.
+  let parts: { start: number; size: number; sign: string; label: string; kind: string }[];
+  if (family === "suladi") {
+    const symbols = tala.symbols?.split(" ") ?? [];
+    let at = 1;
+    parts = tala.groups.map((size, i) => {
+      const part = { start: at, size, sign: symbols[i] ?? "", label: `${tala.marks?.[i] ?? ""} · ${at}`, kind: tala.marks?.[i] === "Laghu" ? "clap" : "druta" };
+      at += size;
+      return part;
+    });
+  } else {
+    parts = [];
+    kinds.forEach((k, b) => {
+      if (k === "clap" || parts.length === 0) parts.push({ start: b + 1, size: 1, sign: "", label: `Clap · ${b + 1}`, kind: "clap" });
+      else parts[parts.length - 1].size += 1;
+    });
+    parts.forEach((p, i) => (p.sign = String(i + 1)));
+  }
+  const unit = family === "suladi" ? plural(parts.length, "aṅga", "aṅgas") : plural(parts.length, "clap", "claps");
+
+  return (
+    <div className="metronome__map" data-system="carnatic" aria-label={`${tala.hands.length} aksharas, ${unit}`}>
+      <div className="metronome__map-head">
+        <span>
+          <strong>{tala.hands.length}</strong> aksharas
+        </span>
+        {family === "suladi" && (
+          <span>
+            <strong>{parts.length}</strong> {parts.length === 1 ? "aṅga" : "aṅgas"}
+          </span>
+        )}
+        <span className="metronome__map-key" data-kind="clap">
+          <i /> <strong>{claps}</strong> {claps === 1 ? "clap" : "claps"}
+        </span>
+        {fingers > 0 && (
+          <span className="metronome__map-key" data-kind="finger">
+            <i /> <strong>{fingers}</strong> finger {fingers === 1 ? "count" : "counts"}
+          </span>
+        )}
+        {waves > 0 && (
+          <span className="metronome__map-key" data-kind="wave">
+            <i /> <strong>{waves}</strong> {waves === 1 ? "wave" : "waves"}
+          </span>
+        )}
+        {pauses > 0 && (
+          <span className="metronome__map-key" data-kind="pause">
+            <i /> <strong>{pauses}</strong> {pauses === 1 ? "pause" : "pauses"}
+          </span>
+        )}
+      </div>
+      <div className="metronome__map-bar" aria-hidden="true">
+        {parts.map((p) => (
+          <MapPart key={p.start} kind={p.kind} sign={p.sign} label={p.label} size={p.size} ticks={kinds.slice(p.start - 1, p.start - 1 + p.size)} />
         ))}
       </div>
     </div>
@@ -218,6 +301,8 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
 
   const [bpm, setBpm] = useState(60);
   const [speed, setSpeed] = useState(1);
+  /** What to hear: the ṭhekā or sollu on its drum, or the hand actions (clap, finger, wave). */
+  const [voice, setVoice] = useState<Voice>("drum");
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(-1);
   const [cycle, setCycle] = useState(0);
@@ -233,8 +318,9 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
   const talaKey = tala ? `${tala.name}|${tala.hands.length}` : "";
 
   // The scheduler reads these on every tick, so changes apply from the next beat without a restart.
-  const live = useRef({ tala, bpm, speed });
-  live.current = { tala, bpm, speed };
+  const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : null;
+  const live = useRef({ tala, bpm, speed, voice, drum });
+  live.current = { tala, bpm, speed, voice, drum };
 
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -303,18 +389,25 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
   const start = async () => {
     const ctx = (audio.current ??= new AudioContext());
     await ctx.resume();
+    // Recorded strokes load once; any that are missing keep the made-up sound.
+    if (live.current.drum) await loadDrum(ctx, live.current.drum);
     next.current = { time: ctx.currentTime + 0.05, beat: 0, cycle: 1 };
     queue.current = [];
 
     const schedule = () => {
-      const { tala, bpm, speed } = live.current;
+      const { tala, bpm, speed, voice, drum } = live.current;
       if (!tala) return;
       const total = tala.hands.length;
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
         const b = next.current.beat % total;
-        if (tala.bols[b] !== REST) sound(ctx, next.current.time, tala.hands[b], b === 0);
+        const beatS = 60 / (bpm * speed);
+        if (tala.bols[b] !== REST) {
+          const bol = tala.bols[b];
+          if (voice === "drum" && drum && bol) playBol(ctx, drum, bol, next.current.time, beatS, b === 0);
+          else sound(ctx, next.current.time, tala.hands[b], b === 0);
+        }
         queue.current.push({ time: next.current.time, beat: b, cycle: next.current.cycle });
-        next.current.time += 60 / (bpm * speed);
+        next.current.time += beatS;
         next.current.beat = b + 1;
         if (b + 1 === total) next.current.cycle += 1;
       }
@@ -443,6 +536,7 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
           )}
 
           {system === "hindustani" && <TaliKhali tala={tala} />}
+          {system === "carnatic" && family && <AngaMap tala={tala} family={family} />}
 
           <div className="metronome__controls">
             <button type="button" className="metronome__play" onClick={() => (playing ? stop() : void start())} aria-pressed={playing}>
@@ -455,6 +549,17 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
               <input type="range" min={30} max={120} step={1} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} />
             </label>
           </div>
+
+          {drum && (
+            <div className="metronome__voice" role="group" aria-label="Sound">
+              <span>Sound</span>
+              {VOICES[drum === "tabla" ? "tabla" : "mridangam"].map((v) => (
+                <button key={v.value} type="button" aria-pressed={voice === v.value} onClick={() => setVoice(v.value)} title={v.hint}>
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="metronome__speeds" role="group" aria-label="Speed">
             {SPEEDS.map((s) => (

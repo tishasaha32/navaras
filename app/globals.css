@@ -3623,3 +3623,470 @@ body:has(.reader) .site-footer {
   background: transparent;
   opacity: 0.75;
 }
+
+/* Small "New" badge, used on the tāla page and homepage feature. */
+.hero-new__tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Tāla metronome page ---------- */
+.tala-page__hero {
+  padding-bottom: clamp(40px, 7vw, 72px);
+}
+.tala-page__kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tala-page__kicker .dev {
+  font-size: 24px;
+}
+.tala-page__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tala-page__steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 22px rgba(94, 26, 38, 0.06);
+}
+.tala-page__steps strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--maroon);
+}
+.tala-page__steps span:last-child {
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.tala-page__step-n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+}
+.tala-page__practice {
+  padding-top: clamp(40px, 6vw, 64px);
+  padding-bottom: clamp(56px, 8vw, 96px);
+}
+.tala-page__sounds {
+  margin-top: clamp(36px, 5vw, 56px);
+}
+.tala-page__sound-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.tala-page__sound {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.tala-page__sound i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f0d9a8;
+}
+.tala-page__sound[data-kind="clap"] i {
+  background: var(--gold);
+}
+.tala-page__sound[data-kind="wave"] i {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--rose-deep);
+}
+.tala-page__sound[data-kind="pause"] i {
+  background: transparent;
+  border: 1.5px dashed var(--line-gold);
+}
+.tala-page__sound strong {
+  color: var(--ink);
+}
+.tala-page__sound span {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Sound switch: the drum, or the hand actions. */
+.metronome__voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+.metronome__voice > span {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.metronome__voice button {
+  padding: 6px 14px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.metronome__voice button[aria-pressed="true"] {
+  border-color: var(--rose);
+  background: var(--blush);
+}
+.tala-page__sound[data-kind="tabla"] i,
+.tala-page__sound[data-kind="mridangam"] i {
+  background: radial-gradient(circle at 50% 50%, #3b1d12 0 32%, var(--gold) 34% 100%);
+}
+.tala-page__sub {
+  margin-top: 22px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--maroon);
+}
+
+/* ---------- Homepage: tāla metronome feature ---------- */
+.tala-feature {
+  overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 15% 40%, rgba(201, 146, 31, 0.16), transparent 70%),
+    linear-gradient(180deg, var(--ivory), var(--cream));
+  border-top: 1px solid var(--line);
+  padding-top: clamp(56px, 9vw, 112px);
+  padding-bottom: clamp(56px, 9vw, 112px);
+}
+.tala-feature__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(36px, 6vw, 80px);
+}
+.tala-feature__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: clamp(24px, 4vw, 40px) clamp(16px, 3vw, 32px);
+  border-radius: 32px;
+  background:
+    radial-gradient(70% 60% at 50% 40%, #8a2a3d, transparent 75%),
+    linear-gradient(160deg, #6d1f2e, var(--maroon) 60%, #3f1019);
+  box-shadow: 0 30px 70px rgba(60, 16, 25, 0.35), inset 0 0 0 1px rgba(242, 196, 109, 0.35);
+}
+
+/* The wheel: 16 beats placed round a circle with CSS trigonometry. */
+.tala-wheel {
+  --size: min(380px, 74vw);
+  --r: calc(var(--size) * 0.4);
+  --sign-r: calc(var(--size) * 0.5);
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+}
+.tala-wheel__ring {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(242, 196, 109, 0.45);
+  box-shadow: 0 0 40px rgba(242, 196, 109, 0.12);
+}
+.tala-wheel__beat {
+  --angle: calc(var(--i) * 22.5deg);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tala-wheel__dot,
+.tala-wheel__sign {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.tala-wheel__dot {
+  --dot-bg: rgba(255, 246, 226, 0.08);
+  --dot-fg: rgba(255, 246, 226, 0.75);
+  left: calc(50% + sin(var(--angle)) * var(--r));
+  top: calc(50% - cos(var(--angle)) * var(--r));
+  width: calc(var(--size) * 0.095);
+  height: calc(var(--size) * 0.095);
+  background: var(--dot-bg);
+  border: 1.5px solid rgba(242, 196, 109, 0.55);
+  color: var(--dot-fg);
+  font-size: calc(var(--size) * 0.034);
+  font-weight: 700;
+  animation: tala-wheel-beat var(--cycle) step-end infinite;
+  animation-delay: var(--delay);
+}
+.tala-wheel__beat[data-mark="tali"] .tala-wheel__dot {
+  --dot-bg: var(--gold);
+  --dot-fg: #fff;
+  border-color: var(--gold-soft);
+}
+.tala-wheel__beat[data-mark="khali"] .tala-wheel__dot {
+  --dot-bg: transparent;
+  --dot-fg: #f3b6c6;
+  border: 2px solid #f3b6c6;
+}
+@keyframes tala-wheel-beat {
+  0% {
+    background: var(--rose);
+    color: #fff;
+    border-color: #ffd7e2;
+    box-shadow: 0 0 0 6px rgba(184, 50, 90, 0.28), 0 0 26px rgba(255, 120, 160, 0.7);
+  }
+  6.25% {
+    background: var(--dot-bg);
+    color: var(--dot-fg);
+    border-color: rgba(242, 196, 109, 0.55);
+    box-shadow: none;
+  }
+}
+.tala-wheel__beat[data-mark] .tala-wheel__dot {
+  animation-name: tala-wheel-beat-marked;
+}
+@keyframes tala-wheel-beat-marked {
+  0% {
+    background: var(--rose);
+    color: #fff;
+    box-shadow: 0 0 0 6px rgba(184, 50, 90, 0.28), 0 0 26px rgba(255, 120, 160, 0.7);
+  }
+  6.25% {
+    background: var(--dot-bg);
+    color: var(--dot-fg);
+    box-shadow: none;
+  }
+}
+.tala-wheel__sign {
+  left: calc(50% + sin(var(--angle)) * var(--sign-r));
+  top: calc(50% - cos(var(--angle)) * var(--sign-r));
+  width: calc(var(--size) * 0.075);
+  height: calc(var(--size) * 0.075);
+  background: var(--gold-soft);
+  color: var(--maroon);
+  font-family: var(--font-display);
+  font-size: calc(var(--size) * 0.038);
+  font-weight: 700;
+}
+.tala-wheel__beat[data-mark="khali"] .tala-wheel__sign {
+  background: transparent;
+  color: #f3b6c6;
+  box-shadow: inset 0 0 0 2px #f3b6c6;
+}
+.tala-wheel__center {
+  position: absolute;
+  inset: 28%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 246, 226, 0.1), transparent 70%);
+  text-align: center;
+}
+.tala-wheel__name {
+  font-family: var(--font-display);
+  font-size: calc(var(--size) * 0.1);
+  line-height: 1.1;
+  color: var(--gold-soft);
+}
+.tala-wheel__sub {
+  color: rgba(255, 246, 226, 0.85);
+  font-size: calc(var(--size) * 0.036);
+  font-weight: 600;
+}
+.tala-wheel__drum {
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(242, 196, 109, 0.16);
+  color: var(--gold-soft);
+  font-size: calc(var(--size) * 0.03);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tala-feature__theka {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  color: rgba(255, 246, 226, 0.8);
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+.tala-feature__theka p {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+}
+.tala-feature__theka span {
+  padding: 1px 6px;
+  border-radius: 6px;
+  animation: tala-theka-bol var(--cycle) step-end infinite;
+  animation-delay: var(--delay);
+}
+.tala-feature__theka span[data-sep] {
+  margin-right: 8px;
+  padding-right: 14px;
+  border-right: 1.5px solid rgba(242, 196, 109, 0.5);
+  border-radius: 6px 0 0 6px;
+}
+@keyframes tala-theka-bol {
+  0% {
+    background: var(--rose);
+    color: #fff;
+  }
+  6.25% {
+    background: transparent;
+    color: rgba(255, 246, 226, 0.8);
+  }
+}
+
+.tala-feature__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tala-feature__top .dev {
+  font-size: 24px;
+}
+.tala-feature__points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tala-feature__points li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 22px rgba(94, 26, 38, 0.06);
+}
+.tala-feature__icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 10px;
+  min-width: 38px;
+  padding: 0 6px;
+  background: var(--blush);
+  color: var(--rose);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tala-feature__points strong {
+  color: var(--maroon);
+  font-size: 15.5px;
+}
+.tala-feature__points li > span:last-child {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.tala-feature__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin-top: 8px;
+}
+.tala-feature__soon {
+  color: var(--muted);
+  font-size: 14px;
+  font-style: italic;
+}
+@media (max-width: 900px) {
+  .tala-feature__inner {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .tala-feature__points {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tala-wheel__dot,
+  .tala-feature__theka span {
+    animation: none;
+  }
+}
+
+/* Carnatic tāla map: a tick per beat, coloured by what the hand does. */
+.metronome__map-key[data-kind="finger"] i {
+  background: #f0d9a8;
+}
+.metronome__map-key[data-kind="pause"] i {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+  border-style: dashed;
+}
+.metronome__map-part[data-kind="druta"] .metronome__map-sign {
+  background: var(--maroon);
+}
+.metronome__map[data-system="carnatic"] .metronome__map-ticks i,
+.metronome__map[data-system="carnatic"] .metronome__map-ticks i:first-child {
+  background: #f0d9a8;
+}
+.metronome__map[data-system="carnatic"] .metronome__map-ticks i[data-kind="clap"] {
+  background: var(--gold);
+}
+.metronome__map[data-system="carnatic"] .metronome__map-ticks i[data-kind="wave"] {
+  background: var(--rose-deep);
+}
+.metronome__map[data-system="carnatic"] .metronome__map-ticks i[data-kind="pause"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(122, 90, 80, 0.45);
+}
+.metronome__map[data-system="carnatic"] .metronome__map-part {
+  min-width: max-content;
+}
