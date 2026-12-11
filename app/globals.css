@@ -3740,6 +3740,57 @@ body:has(.reader) .site-footer {
 }
 
 /* Sound switch: the drum, or the hand actions. */
+/* Simple metronome: a stepper for any number of beats, with the usual ones beside it. */
+.metronome__beats-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.metronome__stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  overflow: hidden;
+}
+.metronome__stepper button {
+  width: 46px;
+  border: 0;
+  background: var(--blush);
+  color: var(--maroon);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.metronome__stepper button:hover:not(:disabled) {
+  background: #f6d3dc;
+}
+.metronome__stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.metronome__stepper input {
+  width: 64px;
+  border: 0;
+  background: transparent;
+  color: var(--maroon);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.metronome__stepper input::-webkit-outer-spin-button,
+.metronome__stepper input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.metronome__beats-pick .metronome__options {
+  flex: 1 1 auto;
+}
 .metronome__voice {
   display: flex;
   flex-wrap: wrap;

@@ -465,6 +465,12 @@ export const Metronome = Node.create({
         parseHTML: (el) => el.getAttribute("data-system"),
         renderHTML: (attrs) => (attrs.system ? { "data-system": attrs.system } : {}),
       },
+      /** For the simple metronome: the number of beats the player starts on. */
+      beats: {
+        default: null,
+        parseHTML: (el) => Number(el.getAttribute("data-beats")) || null,
+        renderHTML: (attrs) => (attrs.system === "simple" && attrs.beats ? { "data-beats": String(attrs.beats) } : {}),
+      },
     };
   },
 
@@ -480,7 +486,7 @@ export const Metronome = Node.create({
     return ReactNodeViewRenderer(function MetronomeView({ node }: NodeViewProps) {
       return (
         <NodeViewWrapper contentEditable={false}>
-          <MetronomePlayer key={node.attrs.system ?? "any"} system={node.attrs.system ?? undefined} />
+          <MetronomePlayer key={`${node.attrs.system ?? "any"}-${node.attrs.beats ?? ""}`} system={node.attrs.system ?? undefined} beats={node.attrs.beats ?? undefined} />
         </NodeViewWrapper>
       );
     });

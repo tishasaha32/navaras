@@ -26,8 +26,10 @@ export function sanitizeRichText(html: string): string {
         { name: "data-layout", values: ["columns", "column", "box", "carousel", "slide", "metronome", "tabs", "tab"] },
         { name: "data-ratio", values: ["16:9", "1:1"] },
         // A metronome's music system (components/Metronome.tsx) and a tab's name (plain text).
-        { name: "data-system", values: ["hindustani", "carnatic", "kathakali", "sattriya", "manipuri", "odissi"] },
+        { name: "data-system", values: ["hindustani", "carnatic", "simple", "kathakali", "sattriya", "manipuri", "odissi"] },
         "data-title",
+        // The simple metronome's starting number of beats (1 to 32).
+        { name: "data-beats", values: Array.from({ length: 32 }, (_, i) => String(i + 1)) },
       ],
       iframe: ["src", "width", "height", "allowfullscreen", "allow", "title", MEDIA_ALIGN, MEDIA_RATIO],
       th: ["colspan", "rowspan", "colwidth", "style"],

@@ -7,7 +7,7 @@ import { plainText } from "@/lib/content/plain";
 import { loadDrum, playBol, type Drum } from "./drums";
 
 /** Systems whose talas are written below; the rest show "coming soon" until theirs are added. */
-const READY: MusicSystem[] = ["hindustani", "carnatic"];
+const READY: MusicSystem[] = ["hindustani", "carnatic", "simple"];
 
 type Tala = {
   name: string;
@@ -118,6 +118,20 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
     symbols: symbolsOf(t.angas),
   };
 }
+
+/* ---------- Simple ---------- */
+
+/** Beats in a bar for the simple metronome; beat 1 is accented. Any count from 1 to 32; these are the usual ones. */
+const MAX_BEATS = 32;
+export const DEFAULT_BEATS = 4;
+const COMMON_BEATS = [2, 3, 4, 5, 6, 7, 8, 12];
+const clampBeats = (n: number) => Math.min(MAX_BEATS, Math.max(1, Math.round(n) || DEFAULT_BEATS));
+const simple = (n: number): Tala => ({
+  name: "Simple metronome",
+  groups: [n],
+  bols: Array.from({ length: n }, () => ""),
+  hands: Array.from({ length: n }, (_, i) => (i === 0 && n > 1 ? "Accent" : "Beat")),
+});
 
 /* ---------- Player ---------- */
 
@@ -295,7 +309,7 @@ function Choice<T extends string | number>({ label, options, value, onChange }: 
  * A tala metronome for lessons: choose a tala, and the beat cells light up in time with the clicks.
  * With `system` set (e.g. inside a Hindustani tab) it offers only that system's talas.
  */
-export default function Metronome({ system: fixedSystem }: { system?: MusicSystem }) {
+export default function Metronome({ system: fixedSystem, beats }: { system?: MusicSystem; beats?: number }) {
   const [chosenSystem, setSystem] = useState<MusicSystem | null>(null);
   const system = fixedSystem ?? chosenSystem;
   const [hIndex, setHIndex] = useState<number | null>(null);
@@ -303,6 +317,7 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
   const [chapuIndex, setChapuIndex] = useState<number | null>(null);
   const [jatiIndex, setJatiIndex] = useState<number | null>(null);
   const [suladiIndex, setSuladiIndex] = useState<number | null>(null);
+  const [simpleBeats, setSimpleBeats] = useState(() => clampBeats(beats ?? DEFAULT_BEATS));
 
   const [bpm, setBpm] = useState(60);
   const [speed, setSpeed] = useState(1);
@@ -313,7 +328,9 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
   const [cycle, setCycle] = useState(0);
 
   const tala: Tala | null =
-    system === "hindustani" && hIndex !== null
+    system === "simple"
+      ? simple(simpleBeats)
+      : system === "hindustani" && hIndex !== null
       ? HINDUSTANI[hIndex]
       : system === "carnatic" && family === "chapu" && chapuIndex !== null
         ? CHAPU[chapuIndex]
@@ -324,8 +341,9 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
 
   // The scheduler reads these on every tick, so changes apply from the next beat without a restart.
   const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : null;
-  const live = useRef({ tala, bpm, speed, voice, drum });
-  live.current = { tala, bpm, speed, voice, drum };
+  const plainClick = system === "simple";
+  const live = useRef({ tala, bpm, speed, voice, drum, plainClick });
+  live.current = { tala, bpm, speed, voice, drum, plainClick };
 
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -391,6 +409,12 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
     }
   };
 
+  /** A normal metronome click: a short, bright tick, higher on the accented first beat. */
+  const click = (ctx: AudioContext, time: number, accent: boolean) => {
+    tone(ctx, time, accent ? 1760 : 1320, accent ? 0.5 : 0.35, 0.05, "sine");
+    noise(ctx, time, { type: "highpass", freq: 3000, q: 0.7, peak: accent ? 0.12 : 0.08, attack: 0.001, decay: 0.015 });
+  };
+
   const start = async () => {
     const ctx = (audio.current ??= new AudioContext());
     await ctx.resume();
@@ -400,7 +424,7 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
     queue.current = [];
 
     const schedule = () => {
-      const { tala, bpm, speed, voice, drum } = live.current;
+      const { tala, bpm, speed, voice, drum, plainClick } = live.current;
       if (!tala) return;
       const total = tala.hands.length;
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
@@ -408,7 +432,8 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
         const beatS = 60 / (bpm * speed);
         if (tala.bols[b] !== REST) {
           const bol = tala.bols[b];
-          if (voice === "drum" && drum && bol) playBol(ctx, drum, bol, next.current.time, beatS, b === 0);
+          if (plainClick) click(ctx, next.current.time, b === 0 && total > 1);
+          else if (voice === "drum" && drum && bol) playBol(ctx, drum, bol, next.current.time, beatS, b === 0);
           else sound(ctx, next.current.time, tala.hands[b], b === 0);
         }
         queue.current.push({ time: next.current.time, beat: b, cycle: next.current.cycle });
@@ -443,6 +468,11 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
     if (!talaKey) stop();
   }, [talaKey]);
 
+  // Talas go up to 120 beats a minute; the simple metronome goes faster.
+  useEffect(() => {
+    if (!plainClick) setBpm((b) => Math.min(b, 120));
+  }, [plainClick]);
+
   // Stop when hidden, e.g. when the learner switches to another tab.
   useEffect(() => {
     const el = root.current;
@@ -476,6 +506,38 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
       <div className="metronome__steps">
         {!fixedSystem && (
           <Choice<MusicSystem> label="Tala system" value={system} onChange={setSystem} options={MUSIC_SYSTEMS.filter((m) => READY.includes(m.value)).map((m) => ({ ...m }))} />
+        )}
+
+        {system === "simple" && (
+          <div className="metronome__step">
+            <span className="metronome__step-label">Number of beats</span>
+            <div className="metronome__beats-pick">
+              <div className="metronome__stepper" role="group" aria-label="Number of beats">
+                <button type="button" aria-label="One beat fewer" disabled={simpleBeats <= 1} onClick={() => setSimpleBeats((n) => clampBeats(n - 1))}>
+                  −
+                </button>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_BEATS}
+                  value={simpleBeats}
+                  aria-label="Number of beats"
+                  onChange={(e) => e.target.value !== "" && setSimpleBeats(clampBeats(Number(e.target.value)))}
+                />
+                <button type="button" aria-label="One beat more" disabled={simpleBeats >= MAX_BEATS} onClick={() => setSimpleBeats((n) => clampBeats(n + 1))}>
+                  +
+                </button>
+              </div>
+              <div className="metronome__options" role="group" aria-label="Usual beats">
+                {COMMON_BEATS.map((n) => (
+                  <button key={n} type="button" aria-pressed={simpleBeats === n} onClick={() => setSimpleBeats(n)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
 
         {system === "hindustani" && (
@@ -555,7 +617,7 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
               <span>
                 Tempo <strong>{bpm}</strong> beats/min
               </span>
-              <input type="range" min={30} max={120} step={1} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} />
+              <input type="range" min={30} max={plainClick ? 240 : 120} step={1} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} />
             </label>
           </div>
 

@@ -65,7 +65,7 @@ export default function TalaMetronomePage() {
         <div className="container" style={{ maxWidth: 980 }}>
           <Tabs
             id="tala-systems"
-            tabs={MUSIC_SYSTEMS.map((m) => ({ title: m.label, content: <Metronome system={m.value} /> }))}
+            tabs={MUSIC_SYSTEMS.filter((m) => m.value !== "simple").map((m) => ({ title: m.label, content: <Metronome system={m.value} /> }))}
           />
 
           <div className="tala-page__sounds">

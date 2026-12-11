@@ -4,6 +4,8 @@
 export const MUSIC_SYSTEMS = [
   { value: "hindustani", label: "Hindustani" },
   { value: "carnatic", label: "Carnatic" },
+  // A plain click metronome, no tala: choose the beats in a bar.
+  { value: "simple", label: "Simple" },
   { value: "kathakali", label: "Kathakali" },
   { value: "sattriya", label: "Sattriya" },
   { value: "manipuri", label: "Manipuri" },

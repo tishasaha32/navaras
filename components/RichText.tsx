@@ -33,7 +33,8 @@ const options: HTMLReactParserOptions = {
     }
     if (node.attribs["data-layout"] === "metronome") {
       const system = MUSIC_SYSTEMS.find((m) => m.value === node.attribs["data-system"])?.value as MusicSystem | undefined;
-      return <Metronome system={system} />;
+      const beats = Number(node.attribs["data-beats"]);
+      return <Metronome system={system} beats={system === "simple" && beats ? beats : undefined} />;
     }
     if (node.attribs["data-layout"] === "tabs") {
       const tabs = node.children.filter((c) => c instanceof Element);

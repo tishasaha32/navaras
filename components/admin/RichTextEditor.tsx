@@ -161,6 +161,7 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
         tabTitle: (tab?.attrs.title as string | undefined) ?? "",
         metronome: e.isActive("metronome"),
         metronomeSystem: e.isActive("metronome") ? ((e.getAttributes("metronome").system as string | null) ?? "") : "",
+        metronomeBeats: e.isActive("metronome") ? ((e.getAttributes("metronome").beats as number | null) ?? 4) : 4,
         ratio: carousel?.attrs.ratio as string | undefined,
         media,
         mediaAlign: media ? (e.getAttributes(media).align as string) : "",
@@ -349,10 +350,16 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
           <SubMenu label="Tala metronome" disabled={s.slides > 0 || Boolean(s.layout) || s.table} icon={<Icon d="M9 3h6l4 18H5zM12 17l5-11M8 14h8" />}>
             <Item label="All systems" onClick={() => chain().insertMetronome().run()} icon={<Icon d="M4 6h16M4 12h16M4 18h16" />} />
             <div className="rte__menu-line" />
-            {MUSIC_SYSTEMS.map((m) => (
+            {MUSIC_SYSTEMS.filter((m) => m.value !== "simple").map((m) => (
               <Item key={m.value} label={m.label} onClick={() => chain().insertMetronome(m.value).run()} icon={<span className="rte__dot" />} />
             ))}
           </SubMenu>
+          <Item
+            label="Simple metronome"
+            disabled={s.slides > 0 || Boolean(s.layout) || s.table}
+            onClick={() => chain().insertMetronome("simple").run()}
+            icon={<Icon d="M12 4v4M5 20h14M8 20l4-12 4 12M12 12l4-5" />}
+          />
           <Item label="Tabs" disabled={s.tabs > 0 || s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertTabs().run()} icon={<Icon d="M3 9h18v11H3zM3 9V5h6v4M9 5h6v4" />} />
           <Item label="Quote or shloka" active={s.quote} onClick={() => chain().toggleBlockquote().run()} icon={<Icon d="M7 7h4v4H8v3M14 7h4v4h-3v3" />} />
           <Item label="Divider" onClick={() => chain().setHorizontalRule().run()} icon={<Icon d="M4 12h16" />} />
@@ -471,6 +478,18 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
               ))}
             </select>
           </label>
+          {s.metronomeSystem === "simple" && (
+            <label className="rte__inline-field">
+              <span>Default beats:</span>
+              <select value={s.metronomeBeats} onChange={(e) => chain().updateAttributes("metronome", { beats: Number(e.target.value) }).run()}>
+                {Array.from({ length: 32 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       )}
 
