@@ -3782,12 +3782,10 @@ body:has(.reader) .site-footer {
 }
 
 /* ---------- Homepage: tāla metronome feature ---------- */
+/* Background: the shared jaal lattice (.section--jaal), as behind "Our services". */
 .tala-feature {
+  position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(60% 70% at 15% 40%, rgba(201, 146, 31, 0.16), transparent 70%),
-    linear-gradient(180deg, var(--ivory), var(--cream));
-  border-top: 1px solid var(--line);
   padding-top: clamp(56px, 9vw, 112px);
   padding-bottom: clamp(56px, 9vw, 112px);
 }
@@ -3818,6 +3816,13 @@ body:has(.reader) .site-footer {
   position: relative;
   width: var(--size);
   aspect-ratio: 1;
+  animation: tala-wheel-in 0.5s ease;
+}
+@keyframes tala-wheel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) rotate(-8deg);
+  }
 }
 .tala-wheel__ring {
   position: absolute;
@@ -3827,7 +3832,7 @@ body:has(.reader) .site-footer {
   box-shadow: 0 0 40px rgba(242, 196, 109, 0.12);
 }
 .tala-wheel__beat {
-  --angle: calc(var(--i) * 22.5deg);
+  --angle: calc(var(--i) * 360deg / var(--n));
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -3852,8 +3857,7 @@ body:has(.reader) .site-footer {
   color: var(--dot-fg);
   font-size: calc(var(--size) * 0.034);
   font-weight: 700;
-  animation: tala-wheel-beat var(--cycle) step-end infinite;
-  animation-delay: var(--delay);
+  transition: background 0.15s, box-shadow 0.15s, color 0.15s;
 }
 .tala-wheel__beat[data-mark="tali"] .tala-wheel__dot {
   --dot-bg: var(--gold);
@@ -3865,34 +3869,11 @@ body:has(.reader) .site-footer {
   --dot-fg: #f3b6c6;
   border: 2px solid #f3b6c6;
 }
-@keyframes tala-wheel-beat {
-  0% {
-    background: var(--rose);
-    color: #fff;
-    border-color: #ffd7e2;
-    box-shadow: 0 0 0 6px rgba(184, 50, 90, 0.28), 0 0 26px rgba(255, 120, 160, 0.7);
-  }
-  6.25% {
-    background: var(--dot-bg);
-    color: var(--dot-fg);
-    border-color: rgba(242, 196, 109, 0.55);
-    box-shadow: none;
-  }
-}
-.tala-wheel__beat[data-mark] .tala-wheel__dot {
-  animation-name: tala-wheel-beat-marked;
-}
-@keyframes tala-wheel-beat-marked {
-  0% {
-    background: var(--rose);
-    color: #fff;
-    box-shadow: 0 0 0 6px rgba(184, 50, 90, 0.28), 0 0 26px rgba(255, 120, 160, 0.7);
-  }
-  6.25% {
-    background: var(--dot-bg);
-    color: var(--dot-fg);
-    box-shadow: none;
-  }
+.tala-wheel__beat[data-on] .tala-wheel__dot {
+  background: var(--rose);
+  color: #fff;
+  border-color: #ffd7e2;
+  box-shadow: 0 0 0 6px rgba(184, 50, 90, 0.28), 0 0 26px rgba(255, 120, 160, 0.7);
 }
 .tala-wheel__sign {
   left: calc(50% + sin(var(--angle)) * var(--sign-r));
@@ -3961,8 +3942,7 @@ body:has(.reader) .site-footer {
 .tala-feature__theka span {
   padding: 1px 6px;
   border-radius: 6px;
-  animation: tala-theka-bol var(--cycle) step-end infinite;
-  animation-delay: var(--delay);
+  transition: background 0.15s, color 0.15s;
 }
 .tala-feature__theka span[data-sep] {
   margin-right: 8px;
@@ -3970,15 +3950,12 @@ body:has(.reader) .site-footer {
   border-right: 1.5px solid rgba(242, 196, 109, 0.5);
   border-radius: 6px 0 0 6px;
 }
-@keyframes tala-theka-bol {
-  0% {
-    background: var(--rose);
-    color: #fff;
-  }
-  6.25% {
-    background: transparent;
-    color: rgba(255, 246, 226, 0.8);
-  }
+.tala-feature__theka span[data-on] {
+  background: var(--rose);
+  color: #fff;
+}
+.tala-feature__theka {
+  animation: tala-wheel-in 0.5s ease;
 }
 
 .tala-feature__top {
@@ -3988,6 +3965,20 @@ body:has(.reader) .site-footer {
 }
 .tala-feature__top .dev {
   font-size: 24px;
+}
+/* The intro sits in a soft card with a rose edge, so it reads clearly over the lattice. */
+.tala-feature__lead {
+  position: relative;
+  margin: 0;
+  padding: 18px 22px 18px 24px;
+  border-radius: 4px 18px 18px 4px;
+  border-left: 4px solid var(--rose);
+  background: linear-gradient(100deg, #fff 0%, rgba(255, 255, 255, 0.92) 60%, rgba(253, 235, 239, 0.95) 100%);
+  box-shadow: 0 10px 26px rgba(94, 26, 38, 0.08), inset 0 0 0 1px rgba(201, 146, 31, 0.25);
+  color: var(--maroon);
+  font-size: clamp(16.5px, 1.35vw, 18.5px);
+  font-weight: 500;
+  line-height: 1.6;
 }
 .tala-feature__points {
   display: grid;
@@ -4055,8 +4046,8 @@ body:has(.reader) .site-footer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tala-wheel__dot,
-  .tala-feature__theka span {
+  .tala-wheel,
+  .tala-feature__theka {
     animation: none;
   }
 }

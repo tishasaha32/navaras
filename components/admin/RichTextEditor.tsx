@@ -346,7 +346,7 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
           <Item label="One column with border" disabled={Boolean(s.layout)} onClick={() => chain().wrapIn("layoutBox").run()} icon={<Icon d="M4 5h16v14H4zM8 10h8M8 14h8" />} />
           <Item label="Carousel" disabled={s.slides > 0 || Boolean(s.layout) || s.table} onClick={() => chain().insertCarousel().run()} icon={<Icon d="M7 5h10v14H7zM3 8v8M21 8v8" />} />
           <div className="rte__menu-line" />
-          <SubMenu label="Tāla metronome" disabled={s.slides > 0 || Boolean(s.layout) || s.table} icon={<Icon d="M9 3h6l4 18H5zM12 17l5-11M8 14h8" />}>
+          <SubMenu label="Tala metronome" disabled={s.slides > 0 || Boolean(s.layout) || s.table} icon={<Icon d="M9 3h6l4 18H5zM12 17l5-11M8 14h8" />}>
             <Item label="All systems" onClick={() => chain().insertMetronome().run()} icon={<Icon d="M4 6h16M4 12h16M4 18h16" />} />
             <div className="rte__menu-line" />
             {MUSIC_SYSTEMS.map((m) => (
@@ -461,7 +461,7 @@ function Toolbar({ editor, onPickImage, onUploadImage, onUploadAudio, onUploadVi
       {s.metronome && (
         <div className="rte__table-tools" role="group" aria-label="Metronome">
           <label className="rte__inline-field">
-            <span>Metronome tāla system:</span>
+            <span>Metronome tala system:</span>
             <select value={s.metronomeSystem} onChange={(e) => chain().updateAttributes("metronome", { system: e.target.value || null }).run()}>
               <option value="">All systems</option>
               {MUSIC_SYSTEMS.map((m) => (

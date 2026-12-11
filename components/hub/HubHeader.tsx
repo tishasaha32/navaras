@@ -20,6 +20,7 @@ export default function HubHeader() {
       links={[
         { href: HUB_PATH, label: "Hub", current: onHome },
         { href: `${HUB_PATH}#library`, label: "Library", current: !onHome && !onMyLearning && !onLogin },
+        { href: "/tala-metronome", label: "Metronome Practice" },
         ...(learner ? [{ href: `${HUB_PATH}/my-learning`, label: "My learning", current: onMyLearning }] : []),
         { href: "/", label: "Main site" },
       ]}

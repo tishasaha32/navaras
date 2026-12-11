@@ -107,16 +107,16 @@ const landing: PageSchema = {
     {
       id: "tala",
       title: "Tāla metronome feature",
-      desc: "The section under the top one that shows off the tāla metronome.",
+      desc: "The section under the top one that shows off the tala metronome.",
       fields: [
         { k: "eyebrow", label: "Small label", t: "text", v: "New on Navaras" },
         { k: "kicker", label: "Devanagari line", t: "text", v: "ताल" },
-        { k: "heading", label: "Heading", t: "area", help: HIGHLIGHT_HELP, v: "Practise every *tāla* with a real tabla and mridangam." },
+        { k: "heading", label: "Heading", t: "area", help: HIGHLIGHT_HELP, v: "Practise every *tala* with a real tabla and mridangam." },
         {
           k: "text",
           label: "Text",
           t: "area",
-          v: "A metronome made for Indian classical dance. Choose a tāla, press Play and keep time: the ṭhekā or sollu plays stroke by stroke while you see exactly where to clap, count and wave.",
+          v: "A metronome made for Indian classical dance. Choose a tala, press Play and keep time: the theka or sollu plays stroke by stroke while you see exactly where to clap, count and wave.",
         },
         {
           k: "features",
@@ -129,9 +129,9 @@ const landing: PageSchema = {
             { k: "text", label: "Text", t: "text" },
           ],
           v: [
-            { title: "Hindustani & Carnatic", text: "Dadra to Teentaal, the five Chāpus and all 35 Sulādi tālas." },
+            { title: "Hindustani & Carnatic", text: "Dadra to Teentaal, the five Chapus and all 35 Suladi talas." },
             { title: "Real tabla & mridangam", text: "Every bol and sollu played from real drum recordings." },
-            { title: "Clap, count and wave", text: "See where each tāli, finger and khāli falls as the beat moves." },
+            { title: "Clap, count and wave", text: "See where each tali, finger and khali falls as the beat moves." },
             { title: "Any speed", text: "Practise at 0.5×, 1×, 2× or 4×, from 30 to 120 beats a minute." },
           ],
         },

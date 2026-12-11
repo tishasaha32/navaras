@@ -3,38 +3,39 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
+import { plainText } from "@/lib/content/plain";
 import { loadDrum, playBol, type Drum } from "./drums";
 
-/** Systems whose tālas are written below; the rest show "coming soon" until theirs are added. */
+/** Systems whose talas are written below; the rest show "coming soon" until theirs are added. */
 const READY: MusicSystem[] = ["hindustani", "carnatic"];
 
 type Tala = {
   name: string;
-  /** Beats in each section (Vibhāg or Aṅga); the first beat of each is accented. */
+  /** Beats in each section (Vibhag or Anga); the first beat of each is accented. */
   groups: number[];
-  /** The ṭhekā, bols or sollu, one per beat ("" when there is none). */
+  /** The theka, bols or sollu, one per beat ("" when there is none). */
   bols: string[];
   /** What the hand does on each beat: Clap, a finger count or Wave. */
   hands: string[];
-  /** Optional mark above each section: X 2 0 3 in Hindustani, the Aṅga name in Carnatic. */
+  /** Optional mark above each section: X 2 0 3 in Hindustani, the Anga name in Carnatic. */
   marks?: string[];
-  /** Aṅga symbols, e.g. "1 0 0", for Sulādi tālas. */
+  /** Anga symbols, e.g. "1 0 0", for Suladi talas. */
   symbols?: string;
 };
 
 /** Carnatic Laghu counts start from the little finger. */
 const FINGERS = ["Little", "Ring", "Middle", "Index", "Thumb"];
-/** Hindustani counts after a Tāli or Khālī start from the index finger. */
+/** Hindustani counts after a Tali or Khali start from the index finger. */
 const H_FINGERS = ["Index", "Middle", "Ring", "Little", "Thumb"];
 /** Clap (or Wave) on the first beat, then count the rest on the fingers. */
 const count = (size: number, first = "Clap", fingers = FINGERS) => [first, ...Array.from({ length: size - 1 }, (_, i) => fingers[i % fingers.length])];
 
-/** A held or empty beat in a ṭhekā: shown, counted, but not sounded. */
+/** A held or empty beat in a theka: shown, counted, but not sounded. */
 const REST = "–";
 
 /* ---------- Hindustani ---------- */
 
-/** Each Vibhāg starts with a clap (Tāḷī), or a wave on Khālī (marked 0). */
+/** Each Vibhag starts with a clap (Tali), or a wave on Khali (marked 0). */
 const hindustani = (name: string, groups: number[], marks: string[], bols: string): Tala => ({
   name,
   groups,
@@ -43,7 +44,7 @@ const hindustani = (name: string, groups: number[], marks: string[], bols: strin
   hands: groups.flatMap((g, i) => count(g, marks[i] === "0" ? "Wave" : "Clap", H_FINGERS)),
 });
 
-/** In order of length. */
+/** In order of length. Bols keep their accents, which pick the drum stroke (ṭa ≠ ta); they are shown plain. */
 const HINDUSTANI: Tala[] = [
   hindustani("Dadra", [3, 3], ["X", "0"], "dhā dhī nā nā tī nā"),
   hindustani("Rupak", [3, 2, 2], ["0", "1", "2"], "tī tī nā dhī nā dhī nā"),
@@ -61,7 +62,7 @@ const HINDUSTANI: Tala[] = [
 
 /* ---------- Carnatic ---------- */
 
-/** Chāpu tālas are shown as one row: each beat is a clap (C) or a silent pause (P). */
+/** Chapu talas are shown as one row: each beat is a clap (C) or a silent pause (P). */
 const chapu = (name: string, sollu: string, pattern: string): Tala => ({
   name,
   groups: [pattern.length],
@@ -70,29 +71,29 @@ const chapu = (name: string, sollu: string, pattern: string): Tala => ({
 });
 
 const CHAPU: Tala[] = [
-  chapu("Tisra Chāpu", "ta ki ṭa", "CCP"),
-  chapu("Caturaśra Chāpu", "ta ka dhi mi", "CPCP"),
-  chapu("Khaṇḍa Chāpu", "ta ka ta ki ṭa", "CPCCP"),
-  chapu("Miśra Chāpu", "ta ki ṭa ta ka dhi mi", "CCPCPCP"),
-  chapu("Saṅkīrṇa Chāpu", "ta ka dhi mi ta ka ta ki ṭa", "CPCPCPCCP"),
+  chapu("Tisra Chapu", "ta ki ṭa", "CCP"),
+  chapu("Chaturasra Chapu", "ta ka dhi mi", "CPCP"),
+  chapu("Khanda Chapu", "ta ka ta ki ṭa", "CPCCP"),
+  chapu("Misra Chapu", "ta ki ṭa ta ka dhi mi", "CCPCPCP"),
+  chapu("Sankirna Chapu", "ta ka dhi mi ta ka ta ki ṭa", "CPCPCPCCP"),
 ];
 
 const JATIS = [
   { name: "Tisra", count: 3, sollu: "ta ki ṭa" },
-  { name: "Caturaśra", count: 4, sollu: "ta ka dhi mi" },
-  { name: "Khaṇḍa", count: 5, sollu: "ta ka ta ki ṭa" },
-  { name: "Miśra", count: 7, sollu: "ta ki ṭa ta ka dhi mi" },
-  { name: "Saṅkīrṇa", count: 9, sollu: "ta ka dhi mi ta ka ta ki ṭa" },
+  { name: "Chaturasra", count: 4, sollu: "ta ka dhi mi" },
+  { name: "Khanda", count: 5, sollu: "ta ka ta ki ṭa" },
+  { name: "Misra", count: 7, sollu: "ta ki ṭa ta ka dhi mi" },
+  { name: "Sankirna", count: 9, sollu: "ta ka dhi mi ta ka ta ki ṭa" },
 ];
 
 /** I = Laghu, O = Druta, U = Anudruta. */
 const SULADI = [
   { name: "Dhruva", angas: "IOII" },
-  { name: "Maṭhya", angas: "IOI" },
-  { name: "Rūpaka", angas: "OI" },
+  { name: "Mathya", angas: "IOI" },
+  { name: "Rupaka", angas: "OI" },
   { name: "Jhampa", angas: "IUO" },
   { name: "Triputa", angas: "IOO" },
-  { name: "Aṭa", angas: "IIOO" },
+  { name: "Ata", angas: "IIOO" },
   { name: "Eka", angas: "I" },
 ];
 
@@ -107,9 +108,9 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
   const t = SULADI[taIndex];
   const j = JATIS[jatiIndex];
   const parts = [...t.angas].map((a) => ANGA[a as keyof typeof ANGA]);
-  const adi = t.name === "Triputa" && j.name === "Caturaśra" ? " (Ādi tāla)" : "";
+  const adi = t.name === "Triputa" && j.name === "Chaturasra" ? " (Adi tala)" : "";
   return {
-    name: `${j.name} jāti ${t.name} tāla${adi}`,
+    name: `${j.name} jati ${t.name} tala${adi}`,
     groups: parts.map((p) => p.hands(j.count).length),
     hands: parts.flatMap((p) => p.hands(j.count)),
     bols: parts.flatMap((p) => p.sollu(j)),
@@ -125,7 +126,7 @@ type Voice = "drum" | "hands";
 /** The sound choices for each system, in order. */
 const VOICES: Record<"tabla" | "mridangam", { value: Voice; label: string; hint: string }[]> = {
   tabla: [
-    { value: "drum", label: "Tabla", hint: "The ṭhekā on the tabla" },
+    { value: "drum", label: "Tabla", hint: "The theka on the tabla" },
     { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
   ],
   mridangam: [
@@ -150,7 +151,7 @@ type Family = "chapu" | "suladi";
 const kindOf = (tala: Tala, b: number) =>
   tala.bols[b] === REST ? "rest" : tala.hands[b] === "Clap" ? "clap" : tala.hands[b] === "Wave" ? "wave" : tala.hands[b] === "Pause" ? "pause" : "finger";
 
-/** The tāla at a glance: mātrās, how many tālis and khālīs, and on which beats they fall. */
+/** The tala at a glance: matras, how many talis and khalis, and on which beats they fall. */
 function TaliKhali({ tala }: { tala: Tala }) {
   let at = 1;
   const parts = tala.groups.map((size, i) => {
@@ -161,33 +162,33 @@ function TaliKhali({ tala }: { tala: Tala }) {
   const tali = parts.filter((p) => !p.khali).length;
   const khali = parts.length - tali;
   return (
-    <div className="metronome__map" aria-label={`${tala.hands.length} mātrās in ${parts.length} vibhāgs: ${tali} tāli, ${khali} khāli`}>
+    <div className="metronome__map" aria-label={`${tala.hands.length} matras in ${parts.length} vibhags: ${tali} tali, ${khali} khali`}>
       <div className="metronome__map-head">
         <span>
-          <strong>{tala.hands.length}</strong> mātrās
+          <strong>{tala.hands.length}</strong> matras
         </span>
         <span>
-          <strong>{parts.length}</strong> vibhāgs
+          <strong>{parts.length}</strong> vibhags
         </span>
         <span className="metronome__map-key" data-kind="clap">
-          <i /> <strong>{tali}</strong> {tali === 1 ? "tāli" : "tālis"}
+          <i /> <strong>{tali}</strong> {tali === 1 ? "tali" : "talis"}
         </span>
         {khali > 0 && (
           <span className="metronome__map-key" data-kind="wave">
-            <i /> <strong>{khali}</strong> {khali === 1 ? "khāli" : "khālis"}
+            <i /> <strong>{khali}</strong> {khali === 1 ? "khali" : "khalis"}
           </span>
         )}
       </div>
       <div className="metronome__map-bar" aria-hidden="true">
         {parts.map((p) => (
-          <MapPart key={p.start} kind={p.khali ? "wave" : "clap"} sign={p.mark} label={`${p.khali ? "Khāli" : "Tāli"} · ${p.start}`} size={p.size} />
+          <MapPart key={p.start} kind={p.khali ? "wave" : "clap"} sign={p.mark} label={`${p.khali ? "Khali" : "Tali"} · ${p.start}`} size={p.size} />
         ))}
       </div>
     </div>
   );
 }
 
-/** One section of the tāla map: its sign, where it starts, and a tick per beat. */
+/** One section of the tala map: its sign, where it starts, and a tick per beat. */
 function MapPart({ kind, sign, label, size, ticks }: { kind: string; sign: string; label: string; size: number; ticks?: string[] }) {
   return (
     <div className="metronome__map-part" data-kind={kind} style={{ flexGrow: size }}>
@@ -205,8 +206,8 @@ function MapPart({ kind, sign, label, size, ticks }: { kind: string; sign: strin
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * The Carnatic tāla at a glance, like the Hindustani tāli–khāli map: aksharas, aṅgas (Laghu, Druta,
- * Anudruta) or, for a Chāpu, its claps and pauses, with the clap, count and wave on each beat.
+ * The Carnatic tala at a glance, like the Hindustani tali–khali map: aksharas, angas (Laghu, Druta,
+ * Anudruta) or, for a Chapu, its claps and pauses, with the clap, count and wave on each beat.
  */
 function AngaMap({ tala, family }: { tala: Tala; family: Family }) {
   const kinds = tala.hands.map((_, b) => kindOf(tala, b));
@@ -215,7 +216,7 @@ function AngaMap({ tala, family }: { tala: Tala; family: Family }) {
   const fingers = kinds.filter((k) => k === "finger").length;
   const pauses = kinds.filter((k) => k === "pause").length;
 
-  // Sulādi: one part per aṅga. Chāpu: a part from each clap to the next.
+  // Suladi: one part per anga. Chapu: a part from each clap to the next.
   let parts: { start: number; size: number; sign: string; label: string; kind: string }[];
   if (family === "suladi") {
     const symbols = tala.symbols?.split(" ") ?? [];
@@ -233,7 +234,7 @@ function AngaMap({ tala, family }: { tala: Tala; family: Family }) {
     });
     parts.forEach((p, i) => (p.sign = String(i + 1)));
   }
-  const unit = family === "suladi" ? plural(parts.length, "aṅga", "aṅgas") : plural(parts.length, "clap", "claps");
+  const unit = family === "suladi" ? plural(parts.length, "anga", "angas") : plural(parts.length, "clap", "claps");
 
   return (
     <div className="metronome__map" data-system="carnatic" aria-label={`${tala.hands.length} aksharas, ${unit}`}>
@@ -243,7 +244,7 @@ function AngaMap({ tala, family }: { tala: Tala; family: Family }) {
         </span>
         {family === "suladi" && (
           <span>
-            <strong>{parts.length}</strong> {parts.length === 1 ? "aṅga" : "aṅgas"}
+            <strong>{parts.length}</strong> {parts.length === 1 ? "anga" : "angas"}
           </span>
         )}
         <span className="metronome__map-key" data-kind="clap">
@@ -291,8 +292,8 @@ function Choice<T extends string | number>({ label, options, value, onChange }: 
 }
 
 /**
- * A tāla metronome for lessons: choose a tāla, and the beat cells light up in time with the clicks.
- * With `system` set (e.g. inside a Hindustani tab) it offers only that system's tālas.
+ * A tala metronome for lessons: choose a tala, and the beat cells light up in time with the clicks.
+ * With `system` set (e.g. inside a Hindustani tab) it offers only that system's talas.
  */
 export default function Metronome({ system: fixedSystem }: { system?: MusicSystem }) {
   const [chosenSystem, setSystem] = useState<MusicSystem | null>(null);
@@ -305,7 +306,7 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
 
   const [bpm, setBpm] = useState(60);
   const [speed, setSpeed] = useState(1);
-  /** What to hear: the ṭhekā or sollu on its drum, or the hand actions (clap, finger, wave). */
+  /** What to hear: the theka or sollu on its drum, or the hand actions (clap, finger, wave). */
   const [voice, setVoice] = useState<Voice>("drum");
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(-1);
@@ -432,7 +433,7 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
     setPlaying(true);
   };
 
-  // A new tāla restarts the count from Sam; with no tāla chosen, the player stops.
+  // A new tala restarts the count from Sam; with no tala chosen, the player stops.
   useEffect(() => {
     next.current.beat = 0;
     next.current.cycle = 1;
@@ -471,45 +472,45 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
   const hasBols = Boolean(tala?.bols.some(Boolean));
 
   return (
-    <div ref={root} className="metronome" role="group" aria-label="Tāla metronome">
+    <div ref={root} className="metronome" role="group" aria-label="Tala metronome">
       <div className="metronome__steps">
         {!fixedSystem && (
-          <Choice<MusicSystem> label="Tāla system" value={system} onChange={setSystem} options={MUSIC_SYSTEMS.filter((m) => READY.includes(m.value)).map((m) => ({ ...m }))} />
+          <Choice<MusicSystem> label="Tala system" value={system} onChange={setSystem} options={MUSIC_SYSTEMS.filter((m) => READY.includes(m.value)).map((m) => ({ ...m }))} />
         )}
 
         {system === "hindustani" && (
-          <Choice label="Tāla" value={hIndex} onChange={setHIndex} options={HINDUSTANI.map((t, i) => ({ value: i, label: t.name, sub: `${t.hands.length} beats` }))} />
+          <Choice label="Tala" value={hIndex} onChange={setHIndex} options={HINDUSTANI.map((t, i) => ({ value: i, label: t.name, sub: `${t.hands.length} beats` }))} />
         )}
 
         {system === "carnatic" && (
           <Choice<Family>
-            label="Tāla family"
+            label="Tala family"
             value={family}
             onChange={setFamily}
             options={[
-              { value: "chapu", label: "Chāpu tāla" },
-              { value: "suladi", label: "Sulādi Sapta tāla" },
+              { value: "chapu", label: "Chapu tala" },
+              { value: "suladi", label: "Suladi Sapta tala" },
             ]}
           />
         )}
 
         {system === "carnatic" && family === "chapu" && (
-          <Choice label="Chāpu" value={chapuIndex} onChange={setChapuIndex} options={CHAPU.map((t, i) => ({ value: i, label: t.name }))} />
+          <Choice label="Chapu" value={chapuIndex} onChange={setChapuIndex} options={CHAPU.map((t, i) => ({ value: i, label: t.name }))} />
         )}
 
         {system === "carnatic" && family === "suladi" && (
           <>
-            <Choice label="Jāti" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `Laghu of ${j.count}` }))} />
-            <Choice label="Tāla" value={suladiIndex} onChange={setSuladiIndex} options={SULADI.map((t, i) => ({ value: i, label: t.name, sub: symbolsOf(t.angas) }))} />
+            <Choice label="Jati" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `Laghu of ${j.count}` }))} />
+            <Choice label="Tala" value={suladiIndex} onChange={setSuladiIndex} options={SULADI.map((t, i) => ({ value: i, label: t.name, sub: symbolsOf(t.angas) }))} />
           </>
         )}
       </div>
 
       {system && !READY.includes(system) ? (
-        <p className="metronome__status">{MUSIC_SYSTEMS.find((m) => m.value === system)?.label} tālas are coming soon.</p>
+        <p className="metronome__status">{MUSIC_SYSTEMS.find((m) => m.value === system)?.label} talas are coming soon.</p>
       ) : !tala ? (
         <p className="metronome__status">
-          {system === "carnatic" && family === "suladi" ? "Choose a Jāti and a Tāla to start." : "Choose a tāla above to start the metronome."}
+          {system === "carnatic" && family === "suladi" ? "Choose a Jati and a Tala to start." : "Choose a tala above to start the metronome."}
         </p>
       ) : (
         <>
@@ -521,17 +522,17 @@ export default function Metronome({ system: fixedSystem }: { system?: MusicSyste
 
           {hasBols && (
             <div className="metronome__bols">
-              <span className="metronome__step-label">{system === "hindustani" ? "Ṭhekā" : "Sollu"}</span>
+              <span className="metronome__step-label">{system === "hindustani" ? "Theka" : "Sollu"}</span>
               <p>
                 {sections.map((sec, g) => (
                   <Fragment key={g}>
-                    {/* A vibhāg never breaks across lines; its bar stays at its end. */}
+                    {/* A vibhag never breaks across lines; its bar stays at its end. */}
                     <span className="metronome__vibhag">
                       {sec.beats.map((b, i) => (
                         <Fragment key={b}>
                           {i > 0 && " "}
                           <span className="metronome__bol" data-active={b === beat || undefined}>
-                            {tala.bols[b]}
+                            {plainText(tala.bols[b])}
                           </span>
                         </Fragment>
                       ))}
