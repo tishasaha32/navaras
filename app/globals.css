@@ -1957,7 +1957,8 @@ button {
 .carousel__slide [data-layout="column"]:has(> img:only-child, > .video-player:only-child) {
   position: sticky;
   top: 0; /* Measured from inside the slide's padding. */
-  align-self: flex-start;
+  bottom: 0;
+  align-self: center;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2081,6 +2082,24 @@ button {
 }
 .rich .carousel__slide > :last-child {
   margin-bottom: 0;
+}
+/*
+ * Content in a slide sits in the middle of it. Auto margins (not justify-content) keep taller content
+ * starting at the top and scrolling, instead of being cut off above it. A slide filled by one picture
+ * or video is left as it was.
+ */
+.carousel__slide:not(:has(> img:only-child, > .video-player:only-child, > [data-youtube-video]:only-child)) {
+  display: flex;
+  flex-direction: column;
+}
+.carousel__slide:not(:has(> img:only-child, > .video-player:only-child, > [data-youtube-video]:only-child)) > * {
+  flex: none;
+}
+.rich .carousel__slide:not(:has(> img:only-child, > .video-player:only-child, > [data-youtube-video]:only-child)) > :first-child {
+  margin-top: auto;
+}
+.rich .carousel__slide:not(:has(> img:only-child, > .video-player:only-child, > [data-youtube-video]:only-child)) > :last-child {
+  margin-bottom: auto;
 }
 .carousel__nav {
   display: flex;
