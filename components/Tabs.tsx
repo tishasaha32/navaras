@@ -42,7 +42,11 @@ export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; con
             aria-selected={i === active}
             tabIndex={i === active ? 0 : -1}
             className="tabs__tab"
-            onClick={() => setActive(i)}
+            onClick={(e) => {
+              setActive(i);
+              // A tab that is partly out of view slides into view.
+              e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+            }}
           >
             {t.title || `Tab ${i + 1}`}
           </button>

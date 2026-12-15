@@ -3490,12 +3490,28 @@ body:has(.reader) .site-footer {
 }
 .tabs__list {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
-  border-bottom: 1.5px solid var(--line-gold);
+  /* Tabs stay in one row and scroll sideways when there are more than fit, at any width. */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-gold) transparent;
+  padding-top: 2px;
+  /* A scrolling row clips anything that hangs below it, so the gold line is drawn inside the
+     row, and the active tab's cream bottom edge covers it. */
+  background: linear-gradient(var(--line-gold), var(--line-gold)) left bottom / 100% 1.5px no-repeat;
+}
+.tabs__list::-webkit-scrollbar {
+  height: 6px;
+}
+.tabs__list::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: var(--line-gold);
 }
 .tabs__tab {
-  margin-bottom: -1.5px;
+  flex: none;
+  white-space: nowrap;
   padding: 10px 18px;
   border: 1.5px solid transparent;
   border-radius: 12px 12px 0 0;
@@ -4141,23 +4157,16 @@ body:has(.reader) .site-footer {
   white-space: nowrap;
 }
 @media (max-width: 540px) {
-  /* System tabs scroll sideways in one row instead of wrapping. */
+  /* On a phone the tab row runs to the card's edges, with no scrollbar. */
   .tabs__list {
-    flex-wrap: nowrap;
-    overflow-x: auto;
     scrollbar-width: none;
     margin-inline: -4px;
     padding: 2px 4px 0;
-    /* A scrolling row clips anything that hangs below it, so the gold line is drawn inside the
-       row, and the active tab's cream bottom edge covers it. */
-    border-bottom: 0;
-    background: linear-gradient(var(--line-gold), var(--line-gold)) left bottom / 100% 1.5px no-repeat;
   }
   .tabs__list::-webkit-scrollbar {
     display: none;
   }
   .tabs__tab {
-    flex: none;
     margin-bottom: 0;
     padding: 9px 14px;
     font-size: 15px;
