@@ -2151,6 +2151,10 @@ button {
 .rich [data-layout="column"]:last-child {
   --share: calc(100 - var(--split, 50));
 }
+/* A picture or video beside text: the text sits level with the middle of the media, not at its top. */
+.rich [data-layout="columns"]:has(> [data-layout="column"] > :is(img, .video-player, iframe, audio):only-child) {
+  align-items: center;
+}
 .rich [data-layout="box"] {
   margin: 1em 0;
   padding: 18px 20px;
