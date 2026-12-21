@@ -12,19 +12,14 @@ import SectionTile from "./SectionTile";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Cards a shelf shows before "View more": one row on a wide screen. A chosen category shows more. */
-const SHELF = 4;
-const SHELF_ALONE = 12;
-/** Cards each "View more" adds. */
-const MORE = 8;
-
-type Shelf = { id: string; name: string; dev: string; sections: SectionSummary[] };
+/** Cards shown before "View more" (two rows on a wide screen), and how many each press adds. */
+const FIRST = 10;
+const MORE = 10;
 
 export default function HubLibrary({ hub }: { hub: HubSummary }) {
   const { ready, learner, progress } = useLearner();
   const [filter, setFilter] = useState("all");
-  /** How many cards each shelf shows, by shelf id, once "View more" or "Show fewer" is pressed. */
-  const [shown, setShown] = useState<Record<string, number>>({});
+  const [limit, setLimit] = useState(FIRST);
 
   // A ?category= link (the footer has them) opens with that filter. Read here, not on the server,
   // so the page itself can be cached and every section is in the HTML search engines read.
@@ -34,19 +29,22 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
   }, [hub.categories]);
   const t = totals(hub, progress);
 
-  // One shelf per category, in the admin's order; a learner's finished sections move to their own
-  // Completed shelf at the end, and sections already begun lead their category.
+  // The chips filter one feed: a learner's finished sections leave the other tabs for their own
+  // Completed tab, and sections already begun come first.
   const done = (s: SectionSummary) => !!learner && sectionStats(s, progress).status === "Completed";
   const rank = (s: SectionSummary) => (learner && sectionStats(s, progress).status === "In progress" ? 0 : 1);
-  const open = (list: SectionSummary[]) => list.filter((s) => !done(s)).sort((a, b) => rank(a) - rank(b));
-  const loose = hub.sections.filter((s) => !hub.categories.some((c) => c.id === s.cat));
-  const shelves: Shelf[] = [
-    ...hub.categories.map((c) => ({ id: c.id, name: c.name, dev: c.dev, sections: open(hub.sections.filter((s) => s.cat === c.id)) })),
-    { id: "other", name: "More sections", dev: "", sections: open(loose) },
-    { id: "completed", name: "Completed", dev: "", sections: learner ? hub.sections.filter(done) : [] },
-  ].filter((g) => g.sections.length > 0);
-  const active = shelves.some((g) => g.id === filter) ? filter : "all";
-  const limitOf = (g: Shelf) => shown[g.id] ?? (active === "all" ? SHELF : SHELF_ALONE);
+  const open = hub.sections.filter((s) => !done(s)).sort((a, b) => rank(a) - rank(b));
+  const completed = hub.sections.filter(done);
+  const tabs = [
+    { id: "all", name: "All sections", dev: "", list: open },
+    ...hub.categories.map((c) => ({ id: c.id, name: c.name, dev: c.dev, list: open.filter((s) => s.cat === c.id) })),
+    { id: "completed", name: "Completed", dev: "", list: completed },
+  ].filter((k) => k.id === "all" || k.list.length > 0);
+  const tab = tabs.find((k) => k.id === filter) ?? tabs[0];
+  const pick = (id: string) => {
+    setFilter(id);
+    setLimit(FIRST);
+  };
 
   const cur = learner ? currentSection(hub, progress) : undefined;
   const curStats = cur && sectionStats(cur, progress);
@@ -149,26 +147,17 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
       </section>
 
       {/* LIBRARY */}
-      <section id="library" className="section section--jaal hub-lib" style={{ paddingTop: "clamp(48px, 10vw, 96px)", paddingBottom: "clamp(56px, 10vw, 104px)", scrollMarginTop: 60 }}>
+      <section id="library" className="section section--cream hub-lib" style={{ paddingTop: "clamp(48px, 10vw, 96px)", paddingBottom: "clamp(56px, 10vw, 104px)", scrollMarginTop: 60 }}>
         <div className="container" style={{ display: "flex", flexDirection: "column", gap: 36 }}>
           <div className="section-head hub-lib-head">
             <p className="eyebrow">Library</p>
             <h2 className="h2" style={{ fontSize: "clamp(30px, 3.4vw, 44px)" }}>
               Choose a section
             </h2>
-            {shelves.length > 1 && (
+            {tabs.length > 1 && (
               <div role="group" aria-label="Filter by category" className="hub-chips">
-                {[{ id: "all", name: "All sections", dev: "" }, ...shelves].map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className="chip chip--dev"
-                    aria-pressed={active === c.id}
-                    onClick={() => {
-                      setFilter(c.id);
-                      setShown({});
-                    }}
-                  >
+                {tabs.map((c) => (
+                  <button key={c.id} type="button" className="chip chip--dev" aria-pressed={tab.id === c.id} onClick={() => pick(c.id)}>
                     {c.name}
                     {c.dev && <span lang="sa">{c.dev}</span>}
                   </button>
@@ -176,7 +165,7 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
               </div>
             )}
             <span className="muted" style={{ fontSize: 14 }}>
-              {plural(hub.sections.length, "section", "sections")} · pick one to see its chapters
+              {plural(tab.list.length, "section", "sections")} · pick one to see its chapters
             </span>
           </div>
 
@@ -185,46 +174,31 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
               New sections are on their way. Check back soon.
             </p>
           ) : (
-            <div className="shelves">
-              {shelves.map((g) => {
-                const base = active === "all" ? SHELF : SHELF_ALONE;
-                const limit = limitOf(g);
-                const more = g.sections.length - limit;
-                // Every shelf and card is in the HTML so search engines find them all; the rest are only hidden.
-                return (
-                  <section key={g.id} id={`shelf-${g.id}`} className="shelf" hidden={active !== "all" && active !== g.id} aria-labelledby={`shelf-${g.id}-title`}>
-                    <div className="shelf__head">
-                      <h3 id={`shelf-${g.id}-title`} className="shelf__title">
-                        {g.name}
-                        {g.dev && <span lang="sa">{g.dev}</span>}
-                      </h3>
-                      <span className="muted shelf__count">{plural(g.sections.length, "section", "sections")}</span>
-                    </div>
-                    <div className="shelf__grid">
-                      {g.sections.map((s, i) => (
-                        <SectionTile key={s.id} s={s} progress={progress} tracked={!!learner} hidden={i >= limit} />
-                      ))}
-                    </div>
-                    {g.sections.length > base ? (
-                      <button
-                        type="button"
-                        className="shelf__more"
-                        aria-controls={`shelf-${g.id}`}
-                        onClick={() => {
-                          if (more > 0) setShown((x) => ({ ...x, [g.id]: limit + MORE }));
-                          else {
-                            setShown((x) => ({ ...x, [g.id]: base }));
-                            document.getElementById(`shelf-${g.id}`)?.scrollIntoView({ block: "nearest" });
-                          }
-                        }}
-                      >
-                        {more > 0 ? `View more · ${plural(more, "section", "sections")}` : "Show fewer"}
-                      </button>
-                    ) : null}
-                  </section>
-                );
-              })}
-            </div>
+            <>
+              {/* Every card is in the HTML so search engines find them all; the ones not shown are only hidden. */}
+              <div className="sec-feed">
+                {[...tab.list, ...hub.sections.filter((s) => !tab.list.includes(s))].map((s) => {
+                  const at = tab.list.indexOf(s);
+                  return <SectionTile key={s.id} s={s} progress={progress} tracked={!!learner} hidden={at === -1 || at >= limit} />;
+                })}
+              </div>
+              {tab.list.length > FIRST && (
+                <button
+                  type="button"
+                  className="shelf__more"
+                  style={{ alignSelf: "center", marginTop: -12 }}
+                  onClick={() => {
+                    if (limit < tab.list.length) setLimit(limit + MORE);
+                    else {
+                      setLimit(FIRST);
+                      document.getElementById("library")?.scrollIntoView();
+                    }
+                  }}
+                >
+                  {limit < tab.list.length ? `View more · ${plural(tab.list.length - limit, "section", "sections")}` : "Show fewer"}
+                </button>
+              )}
+            </>
           )}
         </div>
       </section>
