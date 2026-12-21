@@ -4,7 +4,8 @@ import { useId, useRef, useState } from "react";
 
 /**
  * Tabs of any content, added in the lesson editor. Every panel stays mounted (just hidden), so
- * choices made inside one, like a metronome's tāla, survive switching tabs.
+ * choices made inside one, like a metronome's tāla, survive switching tabs. The same pill tabs
+ * serve the Hub lessons and the metronome page.
  */
 export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; content: React.ReactNode }[]; id?: string }) {
   const [active, setActive] = useState(0);

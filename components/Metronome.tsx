@@ -89,15 +89,18 @@ const JATIS = [
   { name: "Sankirna", count: 9, sollu: "ta ka dhi mi ta ka ta ki ṭa" },
 ];
 
-/** I = Laghu, O = Druta, U = Anudruta. */
+/**
+ * I = Laghu, O = Druta, U = Anudruta. `names` are the 35 talas' own names, one for each jati in
+ * JATIS order (Tisra, Chaturasra, Khanda, Misra, Sankirna): Chaturasra jati Triputa is Adi tala.
+ */
 const SULADI = [
-  { name: "Dhruva", angas: "IOII" },
-  { name: "Mathya", angas: "IOI" },
-  { name: "Rupaka", angas: "OI" },
-  { name: "Jhampa", angas: "IUO" },
-  { name: "Triputa", angas: "IOO" },
-  { name: "Ata", angas: "IIOO" },
-  { name: "Eka", angas: "I" },
+  { name: "Dhruva", angas: "IOII", names: ["Mani", "Shrikara", "Pramana", "Purna", "Bhuvana"] },
+  { name: "Mathya", angas: "IOI", names: ["Sara", "Sama", "Udaya", "Udirna", "Rava"] },
+  { name: "Rupaka", angas: "OI", names: ["Chakra", "Patti", "Raja", "Kula", "Bindu"] },
+  { name: "Jhampa", angas: "IUO", names: ["Kadamba", "Madhura", "Chana", "Sura", "Kara"] },
+  { name: "Triputa", angas: "IOO", names: ["Shankha", "Adi", "Dushkara", "Lila", "Bhoga"] },
+  { name: "Ata", angas: "IIOO", names: ["Gupta", "Lekha", "Vidala", "Loya", "Dhira"] },
+  { name: "Eka", angas: "I", names: ["Sudha", "Mana", "Rata", "Raga", "Vasu"] },
 ];
 
 const ANGA = {
@@ -111,9 +114,8 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
   const t = SULADI[taIndex];
   const j = JATIS[jatiIndex];
   const parts = [...t.angas].map((a) => ANGA[a as keyof typeof ANGA]);
-  const adi = t.name === "Triputa" && j.name === "Chaturasra" ? " (Adi tala)" : "";
   return {
-    name: `${j.name} jati ${t.name} tala${adi}`,
+    name: `${j.name} jati ${t.name} tala (${t.names[jatiIndex]} tala)`,
     groups: parts.map((p) => p.hands(j.count).length),
     hands: parts.flatMap((p) => p.hands(j.count)),
     bols: parts.flatMap((p) => p.sollu(j)),
@@ -244,91 +246,7 @@ function HandChart({
   );
 }
 
-function MapPart({ kind, sign, label, size, ticks }: { kind: string; sign: string; label: string; size: number; ticks?: string[] }) {
-  return (
-    <div className="metronome__map-part" data-kind={kind} style={{ flexGrow: size }}>
-      <span className="metronome__map-sign">{sign}</span>
-      <span className="metronome__map-beat">{label}</span>
-      <span className="metronome__map-ticks">
-        {Array.from({ length: size }, (_, i) => (
-          <i key={i} data-kind={ticks?.[i]} />
-        ))}
-      </span>
-    </div>
-  );
-}
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/**
- * The Carnatic tala at a glance, like the Hindustani tali–khali map: aksharas, angas (Laghu, Druta,
- * Anudruta) or, for a Chapu, its claps and pauses, with the clap, count and wave on each beat.
- */
-function AngaMap({ tala, family }: { tala: Tala; family: Family }) {
-  const kinds = tala.hands.map((_, b) => kindOf(tala, b));
-  const claps = kinds.filter((k) => k === "clap").length;
-  const waves = kinds.filter((k) => k === "wave").length;
-  const fingers = kinds.filter((k) => k === "finger").length;
-  const pauses = kinds.filter((k) => k === "pause").length;
-
-  // Suladi: one part per anga. Chapu: a part from each clap to the next.
-  let parts: { start: number; size: number; sign: string; label: string; kind: string }[];
-  if (family === "suladi") {
-    const symbols = tala.symbols?.split(" ") ?? [];
-    let at = 1;
-    parts = tala.groups.map((size, i) => {
-      const part = { start: at, size, sign: symbols[i] ?? "", label: `${tala.marks?.[i] ?? ""} · ${at}`, kind: tala.marks?.[i] === "Laghu" ? "clap" : "druta" };
-      at += size;
-      return part;
-    });
-  } else {
-    parts = [];
-    kinds.forEach((k, b) => {
-      if (k === "clap" || parts.length === 0) parts.push({ start: b + 1, size: 1, sign: "", label: `Clap · ${b + 1}`, kind: "clap" });
-      else parts[parts.length - 1].size += 1;
-    });
-    parts.forEach((p, i) => (p.sign = String(i + 1)));
-  }
-  const unit = family === "suladi" ? plural(parts.length, "anga", "angas") : plural(parts.length, "clap", "claps");
-
-  return (
-    <div className="metronome__map" data-system="carnatic" aria-label={`${tala.hands.length} aksharas, ${unit}`}>
-      <div className="metronome__map-head">
-        <span>
-          <strong>{tala.hands.length}</strong> aksharas
-        </span>
-        {family === "suladi" && (
-          <span>
-            <strong>{parts.length}</strong> {parts.length === 1 ? "anga" : "angas"}
-          </span>
-        )}
-        <span className="metronome__map-key" data-kind="clap">
-          <i /> <strong>{claps}</strong> {claps === 1 ? "clap" : "claps"}
-        </span>
-        {fingers > 0 && (
-          <span className="metronome__map-key" data-kind="finger">
-            <i /> <strong>{fingers}</strong> finger {fingers === 1 ? "count" : "counts"}
-          </span>
-        )}
-        {waves > 0 && (
-          <span className="metronome__map-key" data-kind="wave">
-            <i /> <strong>{waves}</strong> {waves === 1 ? "wave" : "waves"}
-          </span>
-        )}
-        {pauses > 0 && (
-          <span className="metronome__map-key" data-kind="pause">
-            <i /> <strong>{pauses}</strong> {pauses === 1 ? "pause" : "pauses"}
-          </span>
-        )}
-      </div>
-      <div className="metronome__map-bar" aria-hidden="true">
-        {parts.map((p) => (
-          <MapPart key={p.start} kind={p.kind} sign={p.sign} label={p.label} size={p.size} ticks={kinds.slice(p.start - 1, p.start - 1 + p.size)} />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function Choice<T extends string | number>({ label, options, value, onChange }: { label: string; options: { value: T; label: string; sub?: string }[]; value: T | null; onChange: (v: T) => void }) {
   return (
@@ -354,10 +272,11 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [chosenSystem, setSystem] = useState<MusicSystem | null>(null);
   const system = fixedSystem ?? chosenSystem;
   const [hIndex, setHIndex] = useState<number | null>(() => HINDUSTANI.findIndex((t) => t.name === "Teentaal"));
-  const [family, setFamily] = useState<Family | null>(null);
+  // Carnatic starts on Suladi Sapta tala, Chaturasra jati, Triputa: Adi tala.
+  const [family, setFamily] = useState<Family | null>("suladi");
   const [chapuIndex, setChapuIndex] = useState<number | null>(null);
-  const [jatiIndex, setJatiIndex] = useState<number | null>(null);
-  const [suladiIndex, setSuladiIndex] = useState<number | null>(null);
+  const [jatiIndex, setJatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Chaturasra"));
+  const [suladiIndex, setSuladiIndex] = useState<number | null>(() => SULADI.findIndex((t) => t.name === "Triputa"));
   const [simpleBeats, setSimpleBeats] = useState(() => clampBeats(beats ?? DEFAULT_BEATS));
 
   const [bpm, setBpm] = useState(60);
@@ -628,7 +547,13 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         {system === "carnatic" && family === "suladi" && (
           <>
             <Choice label="Jati" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `Laghu of ${j.count}` }))} />
-            <Choice label="Tala" value={suladiIndex} onChange={setSuladiIndex} options={SULADI.map((t, i) => ({ value: i, label: t.name, sub: symbolsOf(t.angas) }))} />
+            {/* Each tala also shows its own name in the chosen jati, e.g. Triputa in Chaturasra is Adi. */}
+            <Choice
+              label="Tala"
+              value={suladiIndex}
+              onChange={setSuladiIndex}
+              options={SULADI.map((t, i) => ({ value: i, label: t.name, sub: jatiIndex === null ? symbolsOf(t.angas) : `${symbolsOf(t.angas)} · ${t.names[jatiIndex]}` }))}
+            />
           </>
         )}
       </div>
@@ -695,7 +620,6 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               </details>
             </>
           )}
-          {system === "carnatic" && family && <AngaMap tala={tala} family={family} />}
 
           <div className="metronome__controls">
             <button type="button" className="metronome__play" onClick={() => (playing ? stop() : void start())} aria-pressed={playing}>

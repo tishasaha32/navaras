@@ -3820,48 +3820,48 @@ body:has(.reader) .site-footer {
 .tabs {
   margin: 1.2em 0;
 }
+/* A row of rounded buttons in a soft track, the chosen one filled; it wraps when there are more than fit. */
 .tabs__list {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  /* Tabs stay in one row and scroll sideways when there are more than fit, at any width. */
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-gold) transparent;
-  padding-top: 2px;
-  /* A scrolling row clips anything that hangs below it, so the gold line is drawn inside the
-     row, and the active tab's cream bottom edge covers it. */
-  background: linear-gradient(var(--line-gold), var(--line-gold)) left bottom / 100% 1.5px no-repeat;
-}
-.tabs__list::-webkit-scrollbar {
-  height: 6px;
-}
-.tabs__list::-webkit-scrollbar-thumb {
-  border-radius: 6px;
-  background: var(--line-gold);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 6px;
+  padding: 5px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(94, 26, 38, 0.06);
 }
 .tabs__tab {
   flex: none;
   white-space: nowrap;
-  padding: 10px 18px;
-  border: 1.5px solid transparent;
-  border-radius: 12px 12px 0 0;
+  padding: 9px 20px;
+  border: 0;
+  border-radius: 999px;
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 .tabs__tab:hover {
+  background: var(--cream);
   color: var(--maroon);
 }
 .tabs__tab[aria-selected="true"] {
-  border-color: var(--line-gold);
-  border-bottom-color: var(--cream);
-  background: var(--cream);
-  color: var(--rose-deep);
+  background: var(--maroon);
+  color: var(--ivory);
+  box-shadow: 0 4px 12px rgba(94, 26, 38, 0.22);
+}
+.tabs__tab:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
 }
 .tabs__panel {
   padding-top: 4px;
@@ -3869,53 +3869,7 @@ body:has(.reader) .site-footer {
 .tabs__panel > :first-child {
   margin-top: 0.8em;
 }
-/* Tāla map under a Hindustani ṭhekā: one strip per vibhāg, sized by its beats. */
-.metronome__map {
-  margin: 4px 0 18px;
-  padding: 14px 16px 16px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fffaf0, #fbf1de);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.metronome__map-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  margin-bottom: 12px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.metronome__map-head strong {
-  color: var(--ink);
-  font-size: 16px;
-}
-.metronome__map-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.metronome__map-key i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-.metronome__map-key[data-kind="wave"] i {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--rose-deep);
-}
-.metronome__map-bar {
-  display: flex;
-  gap: 6px;
-}
-.metronome__map-part {
-  flex-basis: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
+/* The round sign (1, 0, X, 2…) at the head of each part of the hand chart. */
 .metronome__map-sign {
   display: grid;
   place-items: center;
@@ -3927,38 +3881,6 @@ body:has(.reader) .site-footer {
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 700;
-}
-.metronome__map-part[data-kind="wave"] .metronome__map-sign {
-  background: #fff;
-  color: var(--rose-deep);
-  box-shadow: inset 0 0 0 2px var(--rose-deep);
-}
-.metronome__map-beat {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.metronome__map-ticks {
-  align-self: stretch;
-  display: flex;
-  gap: 3px;
-  margin-top: 2px;
-}
-.metronome__map-ticks i {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: #f0d9a8;
-}
-.metronome__map-ticks i:first-child {
-  background: var(--gold);
-}
-.metronome__map-part[data-kind="wave"] .metronome__map-ticks i {
-  background: #f1dbe2;
-}
-.metronome__map-part[data-kind="wave"] .metronome__map-ticks i:first-child {
-  background: var(--rose-deep);
 }
 
 /* Beats by hand action. */
@@ -3984,109 +3906,27 @@ body:has(.reader) .site-footer {
   text-transform: uppercase;
 }
 
-/* ---------- Tāla metronome page ---------- */
-.tala-page__hero {
-  padding-bottom: clamp(40px, 7vw, 72px);
-}
-.tala-page__kicker {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.tala-page__kicker .dev {
-  font-size: 24px;
-}
-.tala-page__steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin: 10px 0 0;
+/* Text for screen readers and search engines only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
   padding: 0;
-  list-style: none;
-}
-.tala-page__steps li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: #fff;
-  border: 1px solid var(--line);
-  box-shadow: 0 8px 22px rgba(94, 26, 38, 0.06);
-}
-.tala-page__steps strong {
-  font-family: var(--font-display);
-  font-size: 19px;
-  color: var(--maroon);
-}
-.tala-page__steps span:last-child {
-  color: var(--muted);
-  font-size: 14.5px;
-  line-height: 1.5;
-}
-.tala-page__step-n {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-bottom: 4px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: #fff;
-  font-weight: 800;
-  font-size: 14px;
-}
-.tala-page__practice {
-  padding-top: clamp(40px, 6vw, 64px);
-  padding-bottom: clamp(56px, 8vw, 96px);
-}
-.tala-page__sounds {
-  margin-top: clamp(36px, 5vw, 56px);
-}
-.tala-page__sound-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  margin-top: 16px;
-}
-.tala-page__sound {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 4px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid var(--line);
-}
-.tala-page__sound i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #f0d9a8;
-}
-.tala-page__sound[data-kind="clap"] i {
-  background: var(--gold);
-}
-.tala-page__sound[data-kind="wave"] i {
-  background: #fff;
-  box-shadow: inset 0 0 0 2px var(--rose-deep);
-}
-.tala-page__sound[data-kind="pause"] i {
-  background: transparent;
-  border: 1.5px dashed var(--line-gold);
-}
-.tala-page__sound strong {
-  color: var(--ink);
-}
-.tala-page__sound span {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
+/* ---------- Tāla metronome page ---------- */
+/* Room at the top for the toran's garlands, as on My learning. Clip rather than hide the overflow,
+   so the playing hands can stick under the header on a phone. */
+.tala-page__practice {
+  overflow: clip;
+  padding-top: clamp(68px, 8vw, 88px);
+  padding-bottom: clamp(56px, 8vw, 96px);
+}
 /* Sound switch: the drum, or the hand actions. */
 /* Simple metronome: a stepper for any number of beats, with the usual ones beside it. */
 .metronome__beats-pick {
@@ -4168,16 +4008,6 @@ body:has(.reader) .site-footer {
 .metronome__voice button[aria-pressed="true"] {
   border-color: var(--rose);
   background: var(--blush);
-}
-.tala-page__sound[data-kind="tabla"] i,
-.tala-page__sound[data-kind="mridangam"] i {
-  background: radial-gradient(circle at 50% 50%, #3b1d12 0 32%, var(--gold) 34% 100%);
-}
-.tala-page__sub {
-  margin-top: 22px;
-  font-family: var(--font-display);
-  font-size: 19px;
-  color: var(--maroon);
 }
 
 /* ---------- Homepage: tāla metronome feature ---------- */
@@ -4451,57 +4281,32 @@ body:has(.reader) .site-footer {
   }
 }
 
-/* Carnatic tāla map: a tick per beat, coloured by what the hand does. */
-.metronome__map-key[data-kind="finger"] i {
-  background: #f0d9a8;
-}
-.metronome__map-key[data-kind="pause"] i {
-  box-sizing: border-box;
-  background: transparent;
-  border: 1.5px solid rgba(122, 90, 80, 0.55);
-}
-.metronome__map-part[data-kind="druta"] .metronome__map-sign {
-  background: var(--maroon);
-}
-.metronome__map[data-system="carnatic"] .metronome__map-ticks i,
-.metronome__map[data-system="carnatic"] .metronome__map-ticks i:first-child {
-  background: #f0d9a8;
-}
-.metronome__map[data-system="carnatic"] .metronome__map-ticks i[data-kind="clap"] {
-  background: var(--gold);
-}
-.metronome__map[data-system="carnatic"] .metronome__map-ticks i[data-kind="wave"] {
-  background: var(--rose-deep);
-}
-.metronome__map[data-system="carnatic"] .metronome__map-ticks i[data-kind="pause"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgba(122, 90, 80, 0.45);
-}
-.metronome__map[data-system="carnatic"] .metronome__map-bar {
-  gap: 10px;
-}
-.metronome__map[data-system="carnatic"] .metronome__map-part {
-  min-width: max-content;
-}
 
 /* ---------- Tāla metronome on a phone ---------- */
 .metronome__vibhag {
   white-space: nowrap;
 }
 @media (max-width: 540px) {
-  /* On a phone the tab row runs to the card's edges, with no scrollbar. */
+  /* On a phone the pills stay in one row you swipe sideways, with no scrollbar. */
   .tabs__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 5px;
     scrollbar-width: none;
-    margin-inline: -4px;
-    padding: 2px 4px 0;
   }
   .tabs__list::-webkit-scrollbar {
     display: none;
   }
   .tabs__tab {
-    margin-bottom: 0;
-    padding: 9px 14px;
-    font-size: 15px;
+    padding: 9px 16px;
+    font-size: 14.5px;
+    scroll-snap-align: start;
+  }
+  /* Inside a scrolling row a shadow would be clipped, so the chosen pill goes without. */
+  .tabs__tab[aria-selected="true"] {
+    box-shadow: none;
   }
 
   /* Tāla choices in one row you swipe sideways, running to the card's edges. */
@@ -4560,28 +4365,6 @@ body:has(.reader) .site-footer {
   .metronome__beat {
     width: auto;
     height: 52px;
-  }
-
-  /* Intro steps: number beside the text, tighter cards. */
-  .tala-page__steps {
-    gap: 10px;
-  }
-  .tala-page__steps li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 12px;
-    row-gap: 2px;
-    padding: 12px 14px;
-  }
-  .tala-page__step-n {
-    grid-row: span 2;
-    margin: 2px 0 0;
-  }
-  .tala-page__steps strong {
-    font-size: 17px;
-  }
-  .tala-page__steps span:last-child {
-    font-size: 14px;
   }
 }
 
@@ -4891,57 +4674,6 @@ body:has(.reader) .site-footer {
   min-height: 40px;
   padding: 0 14px;
   font-size: 14px;
-}
-
-/* ---------- Tāla metronome page: dark hero to match the home page ---------- */
-.tala-page__hero.hero--dark {
-  padding-top: clamp(72px, 8vw, 104px);
-  padding-bottom: clamp(48px, 7vw, 80px);
-}
-.tala-page__new {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--saffron);
-  color: var(--maroon-deep);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.hero--dark .tala-page__steps li {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(240, 200, 120, 0.4);
-  box-shadow: none;
-  backdrop-filter: blur(4px);
-}
-.hero--dark .tala-page__steps strong {
-  color: var(--ivory);
-}
-.hero--dark .tala-page__steps span:last-child {
-  color: var(--blush);
-}
-.hero--dark .tala-page__step-n {
-  background: var(--saffron);
-  color: var(--maroon-deep);
-}
-.tala-page__practice .tala-page__sound {
-  background: var(--ivory);
-}
-
-.tala-page__about {
-  display: grid;
-  gap: 14px;
-  margin-top: clamp(36px, 5vw, 56px);
-}
-.tala-page__about h3 {
-  margin-bottom: 4px;
-  font-size: 20px;
-  color: var(--maroon);
-}
-.tala-page__about p {
-  max-width: 760px;
-  line-height: 1.65;
-  color: var(--ink);
 }
 
 /* ---------- Abhyas, the practice journal ---------- */
