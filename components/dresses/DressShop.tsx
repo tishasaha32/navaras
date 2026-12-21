@@ -5,6 +5,7 @@ import StitchForm from "@/components/dresses/StitchForm";
 import { PlayButton } from "@/components/Video";
 import { SectionHead, minCol } from "@/components/ui";
 import type { ListItem } from "@/lib/content/pages";
+import { CARD, THUMB, img } from "@/lib/img";
 
 const NUMERALS = ["१", "२", "३", "४", "५", "६", "७", "८"];
 
@@ -36,7 +37,7 @@ export default function DressShop({ hero, rental, catalogue, jewellery, custom }
                 return (
                   <li key={i} className="stitch-step" style={last ? { background: "var(--maroon)", color: "var(--ivory)", borderColor: "var(--gold)" } : undefined}>
                     <div className="stitch-step__media" style={last ? { background: "var(--maroon-deep)" } : undefined}>
-                      {s.img && <img src={s.img} alt="" className="cover" />}
+                      {s.img && <img {...img(s.img, "(max-width: 700px) 100vw, 400px", CARD)} alt="" className="cover" loading="lazy" decoding="async" />}
                       {measure && <PlayButton url={custom.video} title="How to measure at home" />}
                     </div>
                     <span lang="hi" className="stitch-step__num" style={last ? { color: "var(--gold-soft)" } : undefined}>
@@ -132,8 +133,8 @@ function RentalBrowser({ rental, parts }: { rental: Rental; parts: Part[] }) {
                   <div className="product__media product__media--photo" style={{ background: i % 2 ? "var(--sand-2)" : "var(--sand)" }}>
                     {p.img && (
                       <>
-                        <img src={p.img} alt="" aria-hidden="true" className="product__backdrop" loading="lazy" />
-                        <img src={p.img} alt={p.name || p.category || fallback} className="product__photo" loading="lazy" />
+                        <img {...img(p.img, "200px", THUMB)} alt="" aria-hidden="true" className="product__backdrop" loading="lazy" decoding="async" />
+                        <img {...img(p.img, "(max-width: 700px) 100vw, 360px", CARD)} alt={p.name || p.category || fallback} className="product__photo" loading="lazy" decoding="async" />
                       </>
                     )}
                     {p.code && <span className="product__code">{p.code}</span>}

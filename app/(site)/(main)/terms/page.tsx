@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Terms",
   description: "The terms for using the Navaras website, booking classes and choreography, and renting or ordering costumes.",
-};
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

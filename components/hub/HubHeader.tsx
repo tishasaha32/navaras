@@ -13,7 +13,6 @@ export default function HubHeader() {
   const { ready, learner, signOut } = useLearner();
   const onMyLearning = pathname.startsWith(`${HUB_PATH}/my-learning`);
   const onLogin = pathname === `${HUB_PATH}/login`;
-  const onHome = pathname === HUB_PATH;
 
   return (
     <Header

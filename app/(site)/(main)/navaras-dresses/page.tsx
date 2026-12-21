@@ -6,11 +6,13 @@ import { ArchImage, Divider, Highlight, Mandala, Toran } from "@/components/ui";
 import { section } from "@/lib/content/pages";
 import { getRental } from "@/lib/content/rental";
 import { getLive } from "@/lib/content/store";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Navaras Dresses",
-  description: "Costume rentals and custom stitching for stage, sangeet and arangetram.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Navaras Dresses: Classical Dance Costume Rental and Stitching",
+  description: "Rent Bharatanatyam and classical dance costumes and jewellery, or get them stitched to measure, for stage, sangeet and arangetram.",
+  path: "/navaras-dresses",
+});
 
 export default async function DressesPage() {
   const [{ pages }, rental] = await Promise.all([getLive(), getRental()]);
@@ -49,7 +51,7 @@ export default async function DressesPage() {
         ) : (
           hero.text("img") && (
             <div style={{ flex: "1 1 420px" }}>
-              <ArchImage src={hero.text("img")} alt="Classical dance costume" />
+              <ArchImage src={hero.text("img")} alt="Classical dance costume" priority />
             </div>
           )
         )}

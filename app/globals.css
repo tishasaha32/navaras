@@ -1,5 +1,6 @@
 :root {
-  --loader: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='20' fill='none' stroke='%23e89a2c' stroke-width='5' stroke-linecap='round' stroke-dasharray='90 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E");
+  --skel: #efdcb9;
+  --shimmer: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.4) 50%, rgba(255, 255, 255, 0) 70%);
   --cream: #fbf3e4;
   --ivory: #fffbf3;
   --sand: #f5e6ca;
@@ -1038,28 +1039,76 @@ button {
     border-top: none;
   }
 }
-/* Page loader (components/PageLoader.tsx): fades in after a moment, so quick page changes don't flash it. */
-.page-loader {
+/* Skeletons (components/PageSkeleton.tsx, PageLoader.tsx): shapes where the content will be, with a soft light sweeping across. */
+.skel {
+  display: block;
+  border-radius: 10px;
+  background: var(--shimmer) 0 0 / 220% 100% no-repeat, var(--skel);
+  animation: shimmer 1.5s linear infinite;
+}
+.skel--pill { width: 150px; height: 36px; border-radius: 999px; }
+.skel--title { width: min(560px, 100%); height: clamp(36px, 4.6vw, 60px); }
+.skel--title-sm { width: 70%; height: 26px; }
+.skel--line { width: min(580px, 100%); height: 15px; border-radius: 6px; }
+.skel--short { width: 62%; }
+.skel--button { width: 190px; height: 54px; border-radius: 999px; }
+.skel--arch { flex: 0 1 380px; width: 380px; max-width: 100%; aspect-ratio: 2 / 3; border-radius: 999px 999px 18px 18px; }
+.skel--media { width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; }
+.page-skel {
+  animation: page-skel-in 0.3s ease 0.15s both;
+}
+.page-skel__hero {
+  padding: clamp(48px, 6vw, 84px) clamp(16px, 5vw, 32px);
+  background: var(--cream);
+}
+.page-skel__split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+}
+.page-skel__copy {
+  flex: 1 1 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.page-skel__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+.page-skel__cards {
   display: grid;
-  place-items: center;
-  min-height: 60vh;
-  animation: page-loader-in 0.3s ease 0.2s both;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  padding: 48px clamp(16px, 5vw, 32px) 72px;
 }
-.page-loader__ring {
-  width: 48px;
-  height: 48px;
-  background: var(--loader) center / contain no-repeat;
+.page-skel__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--ivory);
 }
-@keyframes page-loader-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+@keyframes page-skel-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes shimmer {
+  from { background-position: 160% 0, 0 0; }
+  to { background-position: -60% 0, 0 0; }
+}
+@media (max-width: 640px) {
+  .skel--arch { width: 100%; flex-basis: 100%; max-width: 300px; margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page-loader {
+  .skel,
+  .page-skel {
     animation: none;
   }
 }
@@ -1650,30 +1699,18 @@ button {
 }
 
 /* ---------- Loaders ---------- */
-
-/* components/MediaLoading.tsx flags pictures until they arrive; these are the ones that are content, not decoration. */
-.rich img[data-loading],
-.cover[data-loading],
-.arch__img[data-loading],
-.reader-thumb[data-loading],
-.picker__option img[data-loading],
-.adm-image__thumb img[data-loading] {
-  background: var(--sand) var(--loader) center / min(44px, 45%) no-repeat;
-  color: transparent;
-}
-/* A lesson picture has no size until it arrives, so it needs room for the loader. */
-.rich img[data-loading]:not([data-ratio]) {
-  width: 100%;
-  min-height: 200px;
+/* Pictures still loading get their placeholder from components/MediaLoading.tsx; pages from the skeletons above. */
+/* A video's frame before its first picture: the same warm glow and light as a loading lesson video. */
+.arch video.arch__img--waiting {
+  background:
+    linear-gradient(100deg, rgba(255, 236, 200, 0) 30%, rgba(255, 236, 200, 0.14) 50%, rgba(255, 236, 200, 0) 70%) 0 0 / 220% 100% no-repeat,
+    radial-gradient(circle at 50% 45%, rgba(232, 154, 44, 0.22), rgba(232, 154, 44, 0) 55%),
+    linear-gradient(160deg, var(--maroon) 0%, var(--maroon-deep) 100%);
+  animation: shimmer 1.8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .rich img[data-loading],
-  .cover[data-loading],
-  .arch__img[data-loading],
-  .reader-thumb[data-loading],
-  .picker__option img[data-loading],
-  .adm-image__thumb img[data-loading] {
-    background-image: none;
+  .arch__img--waiting {
+    animation: none;
   }
 }
 
@@ -1868,11 +1905,70 @@ button {
   height: 100%;
   object-fit: contain;
 }
+/* While a video's details load: its frame, a dimmed play button breathing in the middle, and a soft light sweeping across. */
 .video-player__loader {
   position: absolute;
   inset: 0;
-  background: var(--loader) center / 56px no-repeat;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background:
+    linear-gradient(100deg, rgba(255, 236, 200, 0) 30%, rgba(255, 236, 200, 0.14) 50%, rgba(255, 236, 200, 0) 70%) 0 0 / 220% 100% no-repeat,
+    radial-gradient(circle at 50% 45%, rgba(232, 154, 44, 0.22), rgba(232, 154, 44, 0) 55%),
+    linear-gradient(160deg, var(--maroon) 0%, var(--maroon-deep) 100%);
+  animation: shimmer 1.8s linear infinite;
+  color: var(--gold-soft);
+  font-size: 14px;
+  letter-spacing: 0.04em;
   pointer-events: none;
+}
+.video-player__loader-play {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--gold-soft);
+  border-radius: 50%;
+  background: rgba(184, 50, 90, 0.6);
+  color: #fff;
+  animation: breathe 1.8s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+/* Mid-play buffering: the frame stays visible behind the breathing button. */
+.video-player__loader--over {
+  background: rgba(42, 10, 20, 0.35);
+  animation: none;
+}
+.video-player__loader--over .video-player__loader-text {
+  display: none;
+}
+@media (max-width: 520px) {
+  .video-player__loader-play {
+    width: 56px;
+    height: 56px;
+  }
+  .video-player__loader-text {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .video-player__loader,
+  .video-player__loader-play {
+    animation: none;
+  }
 }
 .video-player__failed {
   position: absolute;
@@ -2277,7 +2373,8 @@ button {
   aspect-ratio: 16 / 9;
   border: 1.5px solid var(--gold);
   border-radius: 16px;
-  background: var(--maroon) var(--loader) center / 48px no-repeat;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0) 70%) 0 0 / 220% 100% no-repeat, var(--maroon);
+  animation: shimmer 1.5s linear infinite;
 }
 .rich table {
   width: 100%;
@@ -2563,6 +2660,9 @@ button {
 }
 
 /* Library cards */
+.sec-card[hidden] {
+  display: none;
+}
 .sec-card {
   display: flex;
   flex-direction: column;
@@ -4353,6 +4453,8 @@ body:has(.reader) .site-footer {
 
 /* ---------- Homepage: the Hub and the metronome up front ---------- */
 .hero--dark {
+  /* Pictures waiting to load start from a deep tone here, not the light one. */
+  --skel: #4a1423;
   background:
     radial-gradient(900px 520px at 78% 30%, rgba(232, 154, 44, 0.22), transparent 60%),
     linear-gradient(160deg, var(--maroon-deep) 0%, var(--maroon) 55%, #7a2433 100%);
@@ -4690,4 +4792,20 @@ body:has(.reader) .site-footer {
 }
 .tala-page__practice .tala-page__sound {
   background: var(--ivory);
+}
+
+.tala-page__about {
+  display: grid;
+  gap: 14px;
+  margin-top: clamp(36px, 5vw, 56px);
+}
+.tala-page__about h3 {
+  margin-bottom: 4px;
+  font-size: 20px;
+  color: var(--maroon);
+}
+.tala-page__about p {
+  max-width: 760px;
+  line-height: 1.65;
+  color: var(--ink);
 }

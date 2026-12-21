@@ -1,3 +1,4 @@
+import { CARD, img } from "@/lib/img";
 import type { CSSProperties, ReactNode } from "react";
 
 export function Divider({ style }: { style?: CSSProperties }) {
@@ -31,11 +32,14 @@ export function ArchImage({
   src,
   alt,
   dark = false,
+  priority = false,
   children,
 }: {
   src: string;
   alt: string;
   dark?: boolean;
+  /** The main picture at the top of a page: loaded first instead of when scrolled to. */
+  priority?: boolean;
   /** Overlay, e.g. a play button. */
   children?: ReactNode;
 }) {
@@ -43,7 +47,15 @@ export function ArchImage({
     <div className="arch-wrap">
       <div className={`arch${dark ? " arch--dark" : ""}`}>
         <div className="arch__ring" aria-hidden="true" />
-        <img src={src} alt={alt} className="arch__img" />
+        <img
+          {...img(src, "(max-width: 640px) 270px, 440px", CARD)}
+          alt={alt}
+          className="arch__img"
+          width={440}
+          height={660}
+          decoding="async"
+          {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
+        />
         {children}
       </div>
     </div>

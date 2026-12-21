@@ -11,6 +11,7 @@ import { loginHref } from "./HubBar";
 import { CheckCircle, QuizIcon } from "./icons";
 import { useLearner } from "./LearnerProvider";
 import QuizPlayer from "./QuizPlayer";
+import { THUMB, img } from "@/lib/img";
 
 type View = { kind: "chapter" | "quiz"; index: number };
 
@@ -154,7 +155,7 @@ export default function SectionReader({ section: s, view, summary, categoryName,
                   return (
                     <Link key={c.id} href={itemHref(s, c)} className="reader-link" aria-current={chapter?.id === c.id ? "page" : undefined}>
                       {c.thumb ? (
-                        <img src={c.thumb} alt="" className="reader-thumb" />
+                        <img {...img(c.thumb, "96px", THUMB)} alt="" className="reader-thumb" loading="lazy" decoding="async" />
                       ) : (
                         <span aria-hidden="true" className="reader-num">
                           {i + 1}

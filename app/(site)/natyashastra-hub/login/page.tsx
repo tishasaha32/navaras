@@ -6,6 +6,7 @@ import { Divider, Mandala, Sparkle, Toran } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Log in — Natyashastra Hub",
+  robots: { index: false, follow: true },
 };
 
 const perks = [

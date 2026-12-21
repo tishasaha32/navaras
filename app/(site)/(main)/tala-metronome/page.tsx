@@ -4,12 +4,15 @@ import Metronome from "@/components/Metronome";
 import { MUSIC_SYSTEMS } from "@/lib/content/music-systems";
 import Tabs from "@/components/Tabs";
 import { Divider, Mandala, Toran } from "@/components/ui";
+import JsonLd from "@/components/JsonLd";
+import { SITE_NAME, SITE_URL, absolute, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Tala metronome",
+export const metadata: Metadata = pageMeta({
+  title: "Tala Metronome: Free Hindustani and Carnatic Tala Practice",
   description:
-    "Practise Hindustani and Carnatic talas with a free metronome: see the theka or sollu, follow the claps, fingers and waves, and play at 0.5×, 1×, 2× or 4× speed.",
-};
+    "Free online tala metronome with real tabla and mridangam. Practise Teentaal, Adi Talam, the Chapu and Suladi talas: see the theka or sollu and where to clap, count and wave.",
+  path: "/tala-metronome",
+});
 
 const STEPS = [
   { n: "1", title: "Pick a system", text: "Choose Hindustani or Carnatic. More dance tala systems are on their way." },
@@ -29,9 +32,43 @@ const SOUNDS = [
   { kind: "pause", name: "Pause", text: "Silent. The beat still lights up so you keep count." },
 ];
 
+/** A short plain-language guide, so the page explains talas as well as playing them. */
+const ABOUT = [
+  {
+    q: "What is a tala?",
+    a: "A tala is the rhythmic cycle that holds Indian classical music and dance together. It has a fixed number of beats, grouped into sections, and the cycle repeats again and again. Dancers and musicians keep it with claps, finger counts and waves of the hand.",
+  },
+  {
+    q: "Hindustani talas",
+    a: "In Hindustani music the beats are called matras and the sections vibhags. The first beat is Sam, marked X. A clap is called tali; a wave, khali, marks the empty section with a 0. The tabla plays the theka, the set pattern of bols such as dha, dhin and na. Teentaal has 16 matras in four sections of 4.",
+  },
+  {
+    q: "Carnatic talas",
+    a: "In Carnatic music a tala is built from angas: the Laghu (a clap and finger counts), the Drutam (a clap and a wave) and the Anudrutam (a single clap). The seven Suladi talas, each in five Jatis, give the 35 talas. Adi Talam, the most common, has 8 beats: a Laghu of 4 and two Drutams. The Chapu talas are quick folk-style cycles such as Misra Chapu, 3 + 4.",
+  },
+  {
+    q: "How to practise with the metronome",
+    a: "Start slowly at 1× and clap, count and wave along with the lit beat until the cycle feels natural. Then try 2× and 4×, which fit two or four strokes into each beat, the way a dancer moves into faster speeds of the same tala.",
+  },
+];
+
 export default function TalaMetronomePage() {
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "Navaras Tala Metronome",
+          url: absolute("/tala-metronome"),
+          applicationCategory: "MusicApplication",
+          operatingSystem: "Any (web browser)",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+          description: "A free metronome for Indian classical dance: Hindustani and Carnatic talas with real tabla and mridangam, and where to clap, count and wave.",
+          publisher: { "@type": "Organization", name: SITE_NAME, url: `${SITE_URL}/` },
+        }}
+      />
       <section className="hero-section hero--dark tala-page__hero">
         <Toran />
         <Mandala style={{ right: -280, top: -240, width: 700, height: 700 }} />
@@ -91,6 +128,17 @@ export default function TalaMetronomePage() {
                   <i aria-hidden="true" />
                   <strong>{s.name}</strong>
                   <span>{s.text}</span>
+                </div>
+              ))}
+            </div>
+            <div className="tala-page__about">
+              <h2 className="h2" style={{ fontSize: "clamp(24px, 2.4vw, 30px)" }}>
+                About talas
+              </h2>
+              {ABOUT.map((x) => (
+                <div key={x.q}>
+                  <h3>{x.q}</h3>
+                  <p>{x.a}</p>
                 </div>
               ))}
             </div>

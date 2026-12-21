@@ -1,6 +1,7 @@
 import { Divider, minCol } from "@/components/ui";
 import { IMG } from "@/lib/content/images-builtin";
 import type { ListItem } from "@/lib/content/pages";
+import { CARD, img } from "@/lib/img";
 
 const NUMERALS = ["१", "२", "३", "४", "५", "६", "७", "८", "९"];
 
@@ -24,7 +25,7 @@ export default function Levels({ levels, dev, title }: { levels: ListItem[]; dev
           return (
             <div key={i} className={`card card--center${last ? " card--maroon" : ""}`} style={{ borderColor: "var(--line-gold)" }}>
               <div className="level-art">
-                <img src={lv.img || stageImage(i, last)} alt="" loading="lazy" />
+                <img {...img(lv.img || stageImage(i, last), "(max-width: 700px) 100vw, 320px", CARD)} alt="" loading="lazy" decoding="async" />
                 <span lang="hi" className="numeral" style={last ? { borderColor: "var(--gold-soft)", color: "var(--gold-soft)", background: "var(--maroon)" } : undefined}>
                   {NUMERALS[i] ?? i + 1}
                 </span>

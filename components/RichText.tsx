@@ -4,6 +4,7 @@ import Metronome from "./Metronome";
 import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import Tabs from "./Tabs";
 import { AudioPlayer, VideoPlayer } from "./MediaPlayer";
+import { WIDE, img } from "@/lib/img";
 
 /** A short, stable hash of a node's text, so ids match between the server and the browser. */
 function textHash(nodes: DOMNode[]): string {
@@ -22,6 +23,11 @@ const options: HTMLReactParserOptions = {
   replace(node) {
     if (!(node instanceof Element)) return;
     const { src = "", title = "", style = "" } = node.attribs;
+    // Lesson pictures: a right-sized WebP or AVIF instead of the full upload.
+    if (node.name === "img") {
+      const props = attributesToProps(node.attribs);
+      return <img {...props} {...img(src, "(max-width: 900px) 100vw, 860px", WIDE)} alt={node.attribs.alt ?? ""} loading="lazy" decoding="async" />;
+    }
     if (node.name === "audio") return <AudioPlayer src={src} title={title} />;
     if (node.name === "video") return <VideoPlayer src={src} title={title} size={/width:\s*(\d+%)/.exec(style)?.[1]} align={node.attribs["data-align"]} ratio={node.attribs["data-ratio"]} />;
     if (node.name === "table") {

@@ -10,9 +10,12 @@ export default function ArchVideo({ src, title }: { src: string; title: string }
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
+  /** Until the first frame arrives the frame shows a soft light sweeping across, like a loading picture. */
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const v = video.current;
+    if (v && v.readyState >= 2) setReady(true);
     if (!v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     v.play().catch(() => {}); // Some browsers refuse autoplay; the play button still works.
   }, []);
@@ -39,11 +42,12 @@ export default function ArchVideo({ src, title }: { src: string; title: string }
           ref={video}
           src={src}
           title={title}
-          className="arch__img"
+          className={ready ? "arch__img" : "arch__img arch__img--waiting"}
           muted
           loop
           playsInline
           preload="metadata"
+          onLoadedData={() => setReady(true)}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onVolumeChange={(e) => setMuted(e.currentTarget.muted)}

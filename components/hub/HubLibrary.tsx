@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Divider, LockIcon, Mandala, Sparkle, Toran } from "@/components/ui";
+import { CARD, THUMB, img } from "@/lib/img";
 import { HUB_PATH, type HubSummary } from "@/lib/content/hub";
 import { STATUS_BADGE, currentSection, nextInSection, sectionStats, totals } from "@/lib/learner/stats";
 import { loginHref } from "./HubBar";
@@ -13,10 +14,17 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 const PER_PAGE = 6;
 
-export default function HubLibrary({ hub, initialCategory }: { hub: HubSummary; initialCategory?: string }) {
+export default function HubLibrary({ hub }: { hub: HubSummary }) {
   const { ready, learner, progress } = useLearner();
-  const [filter, setFilter] = useState(hub.categories.some((c) => c.id === initialCategory) ? initialCategory! : "all");
+  const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
+
+  // A ?category= link (the footer has them) opens with that filter. Read here, not on the server,
+  // so the page itself can be cached and every section is in the HTML search engines read.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("category");
+    if (id && hub.categories.some((c) => c.id === id)) setFilter(id);
+  }, [hub.categories]);
   const t = totals(hub, progress);
   const catName = (id: string) => hub.categories.find((c) => c.id === id)?.name ?? "";
   const shown = hub.sections.filter((s) => filter === "all" || s.cat === filter);
@@ -102,7 +110,7 @@ export default function HubLibrary({ hub, initialCategory }: { hub: HubSummary; 
                 Continue where you left off
               </span>
               <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-                <div className="hub-continue__img">{cur.img && <img src={cur.img} alt="" className="cover" />}</div>
+                <div className="hub-continue__img">{cur.img && <img {...img(cur.img, "168px", THUMB)} alt="" className="cover" decoding="async" />}</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                   <span style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 600, lineHeight: 1.15 }}>{cur.title}</span>
                   <span className="muted" style={{ fontSize: 14 }}>
@@ -171,16 +179,18 @@ export default function HubLibrary({ hub, initialCategory }: { hub: HubSummary; 
             </p>
           ) : (
             <div className="grid-fill" style={{ "--min": "330px", gap: 24 } as React.CSSProperties}>
-              {onPage.map((s) => {
+              {hub.sections.map((s) => {
+                // Every section is in the HTML so search engines find them all; the others are only hidden.
+                const visible = onPage.includes(s);
                 const st = sectionStats(s, progress);
                 const next = nextInSection(s, progress);
                 const inProgress = learner && st.status === "In progress";
                 const cta = !learner ? "Start reading" : st.status === "Completed" ? "Review" : st.status === "In progress" ? "Continue" : "Start";
                 const href = learner && st.status === "Completed" ? (s.chapters[0] ? `${HUB_PATH}/${s.slug}/${s.chapters[0].slug}` : next?.href) : next?.href;
                 return (
-                  <article key={s.id} className="sec-card">
+                  <article key={s.id} className="sec-card" hidden={!visible}>
                     <div className="sec-card__media">
-                      {s.img && <img src={s.img} alt="" className="cover" />}
+                      {s.img && <img {...img(s.img, "(max-width: 700px) 100vw, 380px", CARD)} alt={s.title} className="cover" loading="lazy" decoding="async" />}
                       {catName(s.cat) && <span className="sec-card__cat">{catName(s.cat)}</span>}
                       {learner && (
                         <span className="sec-card__status" style={{ background: STATUS_BADGE[st.status].bg, color: STATUS_BADGE[st.status].ink }}>

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Privacy policy",
   description: "What information Navaras collects, why, and how you can see or delete it.",
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

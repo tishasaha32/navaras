@@ -178,7 +178,14 @@ export function VideoPlayer({ src, title, size, align, ratio, children }: VideoP
             </button>
           </div>
         ) : p.loading ? (
-          <span className="video-player__loader" role="status" aria-label="Loading video" />
+          <span className={`video-player__loader${p.time > 0 || p.playing ? " video-player__loader--over" : ""}`} role="status" aria-label="Loading video">
+            <span className="video-player__loader-play" aria-hidden="true">
+              <Glyph d={PLAY} size={30} />
+            </span>
+            <span className="video-player__loader-text" aria-hidden="true">
+              Loading video…
+            </span>
+          </span>
         ) : (
           !p.playing && (
             <button type="button" className="video-player__big" aria-label="Play" onClick={p.toggle}>

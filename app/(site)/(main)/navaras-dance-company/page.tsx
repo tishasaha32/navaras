@@ -7,11 +7,15 @@ import { PlayButton } from "@/components/Video";
 import { ArchImage, Divider, Highlight, Mandala, SectionHead, Sparkle, Toran, minCol } from "@/components/ui";
 import { section } from "@/lib/content/pages";
 import { getLive } from "@/lib/content/store";
+import { WIDE, img } from "@/lib/img";
+import { SITE_NAME, SITE_URL, absolute, pageMeta } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 
-export const metadata: Metadata = {
-  title: "Navaras Dance Company",
-  description: "Classical and semi-classical dance classes, taught live online for kids, teens and adults.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Navaras Dance Company: Live Online Classical Dance Classes",
+  description: "Bharatanatyam, classical and semi-classical dance classes, taught live online for kids, teens and adults, from first steps to performance.",
+  path: "/navaras-dance-company",
+});
 
 export default async function DanceCompanyPage() {
   const doc = (await getLive()).pages.dance;
@@ -27,6 +31,16 @@ export default async function DanceCompanyPage() {
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "DanceSchool",
+          name: "Navaras Dance Company",
+          url: absolute("/navaras-dance-company"),
+          description: "Classical and semi-classical dance classes, taught live online for kids, teens and adults.",
+          parentOrganization: { "@type": "Organization", name: SITE_NAME, url: `${SITE_URL}/` },
+        }}
+      />
       {/* HERO */}
       {hero.visible && (
         <section className="hero-section">
@@ -51,7 +65,7 @@ export default async function DanceCompanyPage() {
             </div>
             {hero.text("img") && (
               <div style={{ flex: "1 1 460px" }}>
-                <ArchImage src={hero.text("img")} alt="Bharatanatyam dancer in a maroon and gold costume, mid-pose and smiling">
+                <ArchImage src={hero.text("img")} alt="Bharatanatyam dancer in a maroon and gold costume, mid-pose and smiling" priority>
                   <PlayButton url={hero.text("video")} title="Navaras Dance Company class" />
                 </ArchImage>
               </div>
@@ -228,7 +242,7 @@ export default async function DanceCompanyPage() {
                 className="arch-tile"
                 style={{ flex: "1 1 560px", height: 420, borderRadius: 24, boxShadow: "0 0 0 6px var(--ivory), 0 0 0 7px var(--line-gold)" }}
               >
-                <img src={portal.text("img")} alt="Student portal" className="cover" />
+                <img {...img(portal.text("img"), "(max-width: 900px) 100vw, 560px", WIDE)} alt="Student portal" className="cover" loading="lazy" decoding="async" />
               </div>
             )}
           </div>

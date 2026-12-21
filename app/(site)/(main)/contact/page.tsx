@@ -4,11 +4,13 @@ import { whatsappHref } from "@/components/Footer";
 import { Divider, Toran, WhatsAppIcon } from "@/components/ui";
 import { section } from "@/lib/content/pages";
 import { getLive } from "@/lib/content/store";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Contact us",
-  description: "Ask Navaras about dance classes, wedding choreography, dress and jewellery rental or custom stitching.",
-};
+  description: "Ask Navaras about the Natyashastra Hub, dance classes, wedding choreography, dress and jewellery rental or custom stitching.",
+  path: "/contact",
+});
 
 export default async function ContactPage() {
   const footer = section((await getLive()).pages.landing, "footer");

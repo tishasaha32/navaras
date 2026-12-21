@@ -23,5 +23,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   if (link) return new Response(null, { status: 302, headers: { Location: link, "Cache-Control": "private, max-age=3600" } });
   const stored = await readUpload(file).catch(() => null);
   if (!stored) return new Response("Not found", { status: 404 });
-  return serveFile(req, stored, { "Content-Type": TYPES[file.split(".").pop()!], "Cache-Control": "public, max-age=31536000, immutable" });
+  return serveFile(req, stored, { "Content-Type": TYPES[file.split(".").pop()!], "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable" });
 }

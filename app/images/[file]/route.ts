@@ -10,5 +10,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   if (!firebaseEnabled || !/^[a-z0-9-]+\.(svg|png|jpe?g|webp)$/.test(file)) return new Response("Not found", { status: 404 });
   const stored = await readStorageFile(`images/${file}`).catch(() => null);
   if (!stored) return new Response("Not found", { status: 404 });
-  return serveFile(req, stored, { "Content-Type": TYPES[file.split(".").pop()!], "Cache-Control": "public, max-age=86400" });
+  return serveFile(req, stored, { "Content-Type": TYPES[file.split(".").pop()!], "Cache-Control": "public, max-age=86400, s-maxage=2592000" });
 }

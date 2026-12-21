@@ -10,11 +10,14 @@ import { ArchImage, Divider, Highlight, Mandala, SectionHead, Toran, minCol } fr
 import { IMG } from "@/lib/content/images-builtin";
 import { section } from "@/lib/content/pages";
 import { getLive } from "@/lib/content/store";
+import { CARD, img } from "@/lib/img";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Navaras Weddings",
-  description: "Sangeet and wedding choreography for couples and whole families — rehearsed online, performed together.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Navaras Weddings: Sangeet and Wedding Choreography",
+  description: "Sangeet and wedding choreography for couples and whole families, even across countries: rehearsed online, performed together.",
+  path: "/navaras-weddings",
+});
 
 const NUMERALS = ["१", "२", "३", "४", "५", "६", "७", "८", "९", "१०"];
 const TILE_BG = ["var(--sand)", "var(--sand-2)"];
@@ -73,7 +76,7 @@ export default async function WeddingsPage() {
             ) : (
               hero.text("img") && (
                 <div style={{ flex: "1 1 460px" }}>
-                  <ArchImage src={hero.text("img")} alt="Couple dance highlight reel">
+                  <ArchImage src={hero.text("img")} alt="Couple dance highlight reel" priority>
                     <PlayButton url={hero.text("video")} title="Navaras Weddings highlight reel" />
                   </ArchImage>
                 </div>
@@ -152,7 +155,7 @@ export default async function WeddingsPage() {
                         boxShadow: "0 0 0 2px var(--gold), 0 24px 48px rgba(94, 26, 38, 0.16)",
                       }}
                     >
-                      <img src={online.text("img")} alt="Relatives rehearsing on a video call" className="cover" />
+                      <img {...img(online.text("img"), "(max-width: 900px) 100vw, 480px", CARD)} alt="Relatives rehearsing on a video call" className="cover" loading="lazy" decoding="async" />
                     </div>
                   </div>
                 </div>
@@ -223,7 +226,7 @@ export default async function WeddingsPage() {
                 {linked.map((v, i) => (
                   <figure key={i} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                     <div className="arch-tile" style={{ aspectRatio: "4 / 5", background: TILE_BG[i % 2] }}>
-                      {v.img && <img src={v.img} alt={v.title || `Sangeet ${i + 1}`} className="cover" />}
+                      {v.img && <img {...img(v.img, "(max-width: 700px) 100vw, 380px", CARD)} alt={v.title || `Sangeet ${i + 1}`} className="cover" loading="lazy" decoding="async" />}
                       <PlayButton url={v.url} title={v.title || `Sangeet ${i + 1}`} />
                     </div>
                     {v.title && (

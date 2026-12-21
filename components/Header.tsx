@@ -1,5 +1,6 @@
 "use client";
 
+import { img } from "@/lib/img";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -59,7 +60,7 @@ export default function Header({
     <header className="site-header">
       <nav aria-label="Main" className="site-nav">
         <Link href="/" className="brand" onClick={() => setOpen(false)}>
-          <img src="/images/logo.png" alt="" />
+          <img {...img("/images/logo.png", "54px", [64, 128])} alt="" width={54} height={54} decoding="async" />
           Navaras
         </Link>
         <button

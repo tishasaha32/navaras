@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArchImage, ArrowIcon, Divider, Highlight, Mandala, Toran } from "@/components/ui";
+import JsonLd from "@/components/JsonLd";
+import { ArchImage, ArrowIcon, Divider, Highlight, Mandala } from "@/components/ui";
 import TalaFeature from "@/components/TalaFeature";
 import { section } from "@/lib/content/pages";
 import { getLive } from "@/lib/content/store";
+import { SITE_NAME, SITE_URL, absolute, pageMeta } from "@/lib/seo";
+
+export const metadata: Metadata = pageMeta({
+  title: "Natyashastra Hub and Tala Metronome",
+  description:
+    "Learn the Natyashastra and the theory of Indian classical dance in simple words, and practise every Hindustani and Carnatic tala with a free metronome.",
+  path: "/",
+});
 
 export default async function Home() {
   const doc = (await getLive()).pages.landing;
@@ -10,8 +20,24 @@ export default async function Home() {
   const hub = section(doc, "hub");
   const tala = section(doc, "tala");
   const services = section(doc, "services");
+  const footer = section(doc, "footer");
+  const sameAs = [footer.text("ig"), footer.text("yt"), footer.text("fb")].filter(Boolean);
   return (
     <>
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: SITE_NAME,
+            url: `${SITE_URL}/`,
+            logo: absolute("/icon.png"),
+            description: "The Natyashastra taught simply, a tala metronome for Indian classical dance, and dance classes, wedding choreography and costumes.",
+            ...(sameAs.length ? { sameAs } : {}),
+          },
+          { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: `${SITE_URL}/`, inLanguage: "en" },
+        ]}
+      />
       {/* HERO */}
       {hero.visible && (
       <section className="hero-section hero--dark">
@@ -51,7 +77,7 @@ export default async function Home() {
           </div>
           <div className="hero__visual">
             {hero.text("img") && (
-              <ArchImage src={hero.text("img")} alt="A classical dancer in a red and gold costume, mid-pose, under a warm spotlight" dark />
+              <ArchImage src={hero.text("img")} alt="A classical dancer in a red and gold costume, mid-pose, under a warm spotlight" dark priority />
             )}
             <Link href={hero.text("b1h") || "/natyashastra-hub"} className="hero-float hero-float--hub">
               <span lang="sa" className="hero-float__dev">{hero.text("hubDev")}</span>

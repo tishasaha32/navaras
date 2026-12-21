@@ -8,6 +8,7 @@ import { STATUS_BADGE, currentSection, nextInSection, sectionStats, totals, type
 import { loginHref } from "./HubBar";
 import { CheckCircle, QuizIcon } from "./icons";
 import { useLearner } from "./LearnerProvider";
+import { CARD, THUMB, img } from "@/lib/img";
 
 const TABS: ("all" | SectionStatus)[] = ["all", "In progress", "Completed", "Not started"];
 
@@ -111,7 +112,7 @@ export default function MyLearning({ hub }: { hub: HubSummary }) {
             {cur && curStats && curNext && (
               <div className="ml-current">
                 <Mandala style={{ right: -260, top: -240, width: 600, height: 600 }} />
-                <div className="arch-thumb ml-current__img">{cur.img && <img src={cur.img} alt="" className="cover" />}</div>
+                <div className="arch-thumb ml-current__img">{cur.img && <img {...img(cur.img, "168px", THUMB)} alt="" className="cover" decoding="async" />}</div>
                 <div style={{ position: "relative", flex: "1 1 280px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                   <span className="label" style={{ color: "var(--gold-soft)" }}>
                     {curStats.status === "Not started" ? "Up next" : "Currently reading"}
@@ -204,7 +205,7 @@ export default function MyLearning({ hub }: { hub: HubSummary }) {
                 return (
                   <div key={s.id} className="ml-row">
                     <div className="arch-thumb" style={{ width: 56, height: 70 }}>
-                      {s.img && <img src={s.img} alt="" className="cover" />}
+                      {s.img && <img {...img(s.img, "(max-width: 700px) 100vw, 380px", CARD)} alt={s.title} className="cover" loading="lazy" decoding="async" />}
                     </div>
                     <div className="ml-row__main">
                       <span className="label">{catName(s.cat)}</span>
