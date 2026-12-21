@@ -15,6 +15,7 @@ export const metadata: Metadata = pageMeta({
   title: "Navaras Dance Company: Live Online Classical Dance Classes",
   description: "Bharatanatyam, classical and semi-classical dance classes, taught live online for kids, teens and adults, from first steps to performance.",
   path: "/navaras-dance-company",
+  og: "dance",
 });
 
 export default async function DanceCompanyPage() {

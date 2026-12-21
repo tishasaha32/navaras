@@ -17,6 +17,7 @@ export const metadata: Metadata = pageMeta({
   title: "Navaras Weddings: Sangeet and Wedding Choreography",
   description: "Sangeet and wedding choreography for couples and whole families, even across countries: rehearsed online, performed together.",
   path: "/navaras-weddings",
+  og: "weddings",
 });
 
 const NUMERALS = ["१", "२", "३", "४", "५", "६", "७", "८", "९", "१०"];

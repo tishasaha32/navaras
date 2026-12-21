@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: isChapter ? `${entry.title} · ${s.title}` : `${entry.title} — ${s.title} quiz`,
     description: isChapter ? describe(lessonText(s.chapters[view.index].body), s.desc) : describe(s.desc, s.title),
     path: itemHref(s, entry),
-    image: s.img || undefined,
+    og: isChapter ? `hub/${s.slug}/${entry.slug}` : "hub",
     type: isChapter ? "article" : "website",
     // Quizzes need a login, so there's nothing for a search engine to show.
     noindex: !isChapter,

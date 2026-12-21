@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Eczar, Mukta } from "next/font/google";
 import MediaLoading from "@/components/MediaLoading";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SITE_NAME, SITE_URL, ogImage } from "@/lib/seo";
 import "./globals.css";
 
 const eczar = Eczar({
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   },
   description:
     "Learn the Natyashastra and the theory of Indian classical dance in simple words, and practise every Hindustani and Carnatic tala with a free metronome.",
-  openGraph: { siteName: SITE_NAME, locale: "en_IN", type: "website" },
-  twitter: { card: "summary_large_image" },
+  openGraph: { siteName: SITE_NAME, locale: "en_IN", type: "website", images: [ogImage("home")] },
+  twitter: { card: "summary_large_image", images: ["/og/home"] },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

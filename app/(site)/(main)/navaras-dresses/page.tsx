@@ -12,6 +12,7 @@ export const metadata: Metadata = pageMeta({
   title: "Navaras Dresses: Classical Dance Costume Rental and Stitching",
   description: "Rent Bharatanatyam and classical dance costumes and jewellery, or get them stitched to measure, for stage, sangeet and arangetram.",
   path: "/navaras-dresses",
+  og: "dresses",
 });
 
 export default async function DressesPage() {

@@ -12,6 +12,7 @@ export const metadata: Metadata = pageMeta({
   description:
     "Free online tala metronome with real tabla and mridangam. Practise Teentaal, Adi Talam, the Chapu and Suladi talas: see the theka or sollu and where to clap, count and wave.",
   path: "/tala-metronome",
+  og: "tala",
 });
 
 const STEPS = [

@@ -9,6 +9,7 @@ export const metadata: Metadata = pageMeta({
   description:
     "Free lessons on the Natyashastra: rasa, abhinaya, hasta mudras, tala, the classical dance forms of India and more, explained in simple words, with quizzes.",
   path: HUB_PATH,
+  og: "hub",
 });
 
 export default async function HubPage() {
