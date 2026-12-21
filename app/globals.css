@@ -2158,7 +2158,11 @@ button {
 .carousel__slide [data-layout="column"] > .video-player:only-child {
   width: min(var(--size, 100%), calc((var(--cap) - 36px - 80px) * var(--shape, 16 / 9)));
 }
-/* Phones are too narrow for 16:9 or 1:1 to fit a slide, so carousels there go up to one fixed height, with stacked columns scrolling inside. */
+/*
+ * Phones are too narrow for 16:9 or 1:1 to fit a slide. There the carousel stays within the screen
+ * (--cap), columns stack, and a picture or video above the text is kept to about 40% of the screen,
+ * so the text starts in view. Longer text scrolls inside the slide, with a fade at its foot.
+ */
 @media (max-width: 540px) {
   /* Nearly the width of the screen, whatever padding the lesson has. */
   .rich .carousel {
@@ -2170,22 +2174,34 @@ button {
   .rich li > .carousel {
     margin-left: calc(50% - 50vw + 8px - 0.625em);
   }
+  .carousel {
+    --media: min(40svh, 320px);
+  }
   .carousel__slide {
     padding: 14px;
   }
   .carousel .carousel__track {
-    --cap: 480px !important;
+    --cap: min(560px, calc(100svh - 200px)) !important;
+  }
+  .rich .carousel__slide [data-layout="columns"] {
+    gap: 12px;
   }
   .carousel__slide [data-layout="column"]:has(> img:only-child, > .video-player:only-child) {
     position: static;
     height: auto;
     display: block;
   }
-  .carousel__slide [data-layout="column"] > img:only-child,
+  .carousel__slide [data-layout="column"] > img:only-child {
+    width: auto !important;
+    height: auto;
+    max-width: 100%;
+    max-height: var(--media);
+    margin: 0 auto;
+  }
   .carousel__slide [data-layout="column"] > .video-player:only-child {
-    width: 100%;
+    width: min(100%, calc(var(--media) * var(--shape, 16 / 9)));
     max-height: none;
-    margin: 0 auto 1em;
+    margin: 0 auto;
   }
 }
 /* A slide holding one picture or video is filled by it, at the carousel's full shape. */
@@ -2209,11 +2225,17 @@ button {
   width: auto;
   object-fit: cover;
 }
-/* The phone height above is taller than most shapes, so these keep their width instead of filling it. */
+/* On phones a slide holding only a picture is as tall as the picture, up to the carousel's height. */
 @media (max-width: 540px) {
-  .carousel__slide > img[data-ratio]:only-child {
-    width: 100%;
+  .carousel__slide:has(> img:only-child) {
     height: auto;
+  }
+  .carousel__slide > img:only-child,
+  .carousel__slide > img[data-ratio]:only-child {
+    width: auto !important;
+    height: auto;
+    max-width: 100%;
+    max-height: var(--cap);
   }
 }
 .carousel__slide > .video-player:only-child {
@@ -2272,6 +2294,10 @@ button {
 .rich .carousel__slide:not(:has(> img:only-child, > .video-player:only-child, > [data-youtube-video]:only-child)) > :last-child {
   margin-bottom: auto;
 }
+/* Set by components/Carousel.tsx while a slide has more text below what shows. */
+.carousel__slide[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+}
 .carousel__nav {
   display: flex;
   align-items: center;
@@ -2296,16 +2322,31 @@ button {
   cursor: default;
   opacity: 0.4;
 }
-.carousel__dots {
+.carousel__middle {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
 }
+.carousel__dots {
+  max-width: 100%;
+  overflow: hidden;
+}
+.carousel__dots-row {
+  display: flex;
+  justify-content: center;
+}
+/* Many slides: one row of dots slides along under a window, keeping the current one in view. */
+.carousel__dots--window .carousel__dots-row {
+  justify-content: flex-start;
+  transition: transform 0.25s ease;
+}
 .carousel__dot {
-  width: 24px;
+  flex: none;
+  width: 22px;
   height: 24px;
-  padding: 7px;
+  padding: 7px 6px;
   border: none;
   background: none;
   cursor: pointer;
@@ -2317,9 +2358,28 @@ button {
   height: 10px;
   border-radius: 50%;
   background: var(--line-gold);
+  transition:
+    transform 0.25s ease,
+    background-color 0.25s ease;
 }
 .carousel__dot[aria-current]::before {
   background: var(--rose);
+  transform: scale(1.15);
+}
+.carousel__dot[data-edge]::before {
+  transform: scale(0.6);
+}
+.carousel__count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, #7a5a5a);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .carousel__dots-row,
+  .carousel__dot::before {
+    transition: none;
+  }
 }
 /* Two columns where they fit, otherwise stacked: this follows the width of the lesson, not the screen. */
 .rich [data-layout="columns"] {
