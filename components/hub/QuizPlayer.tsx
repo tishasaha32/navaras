@@ -2,13 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LockIcon, Mandala } from "@/components/ui";
 import { itemHref, type HubSection, type Quiz, type SectionSummary } from "@/lib/content/hub";
 import { loginHref } from "./HubBar";
 import { useLearner } from "./LearnerProvider";
 
 const LETTERS = "ABCDEFGH";
+
+/** Room kept clear at the foot of the screen for the floating chapters button. */
+const FOOT = 96;
+const motion = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+/** Brings the top of the quiz into view when it has scrolled up out of sight (new question, results). */
+function showTop(el: HTMLElement | null) {
+  if (!el) return;
+  const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+  const top = el.getBoundingClientRect().top;
+  if (top < header + 8) window.scrollBy({ top: top - header - 16, behavior: motion() });
+}
+
+/** Scrolls just enough that the whole of `el` shows above the floating button, unless that would hide its top. */
+function showBottom(el: HTMLElement | null) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+  const over = r.bottom - (window.innerHeight - FOOT);
+  if (over > 0) window.scrollBy({ top: Math.min(over, r.top - header - 16), behavior: motion() });
+}
 
 type Stage = "intro" | "question" | "results";
 
@@ -31,6 +52,12 @@ export default function QuizPlayer({
   const [checked, setChecked] = useState(false);
   const [answers, setAnswers] = useState<number[]>([]);
   const [bestBefore, setBestBefore] = useState<number | null>(null);
+  const top = useRef<HTMLSpanElement>(null);
+
+  // Each new question, and the results, start from the top of the quiz.
+  useEffect(() => {
+    if (stage !== "intro") showTop(top.current);
+  }, [stage, qi]);
 
   const questions = quiz.questions;
   const total = questions.length;
@@ -68,7 +95,7 @@ export default function QuizPlayer({
 
   return (
     <>
-      <span className="label" style={{ fontSize: 13 }}>
+      <span ref={top} className="label" style={{ fontSize: 13, scrollMarginTop: 96 }}>
         Quiz · {quiz.type}
       </span>
       <h1 style={{ fontSize: "clamp(32px, 3.8vw, 48px)", lineHeight: 1.05 }}>{quiz.title}</h1>
@@ -104,7 +131,7 @@ export default function QuizPlayer({
 
       {learner && stage === "intro" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div className="grid-auto" style={{ "--min": "140px", gap: 12 } as React.CSSProperties}>
+          <div className="grid-auto quiz-stats" style={{ "--min": "140px", gap: 12 } as React.CSSProperties}>
             {[
               ["Questions", String(total)],
               ["Pass mark", `${quiz.pass}%`],
@@ -200,6 +227,22 @@ function QuestionCard({
   onNext: () => void;
 }) {
   const ok = choice === q.answer;
+  const foot = useRef<HTMLDivElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+
+  // Once checked, the explanation and the next button come into view, so no one has to hunt for them.
+  useEffect(() => {
+    if (!checked) return;
+    const id = requestAnimationFrame(() => {
+      showBottom(foot.current);
+      // A long explanation can't all fit with the button: then its start stays in view instead.
+      const fb = feedback.current;
+      const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+      if (fb && fb.getBoundingClientRect().top < header) showTop(fb);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [checked]);
+
   return (
     <div className="quiz-card">
       <h2 id="quiz-q" style={{ fontSize: 28, lineHeight: 1.2 }}>
@@ -231,7 +274,7 @@ function QuestionCard({
         })}
       </div>
       {checked && (
-        <div role="status" className="quiz-feedback" data-state={ok ? "right" : "wrong"}>
+        <div ref={feedback} role="status" className="quiz-feedback" data-state={ok ? "right" : "wrong"}>
           <span aria-hidden="true" className="quiz-feedback__dot">
             {ok ? "✓" : "!"}
           </span>
@@ -241,7 +284,7 @@ function QuestionCard({
           </span>
         </div>
       )}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
+      <div ref={foot} style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
         <span className="muted" style={{ fontSize: 14 }}>
           {checked ? "" : choice === null ? "Choose an answer to continue." : "Ready? Check your answer."}
         </span>
@@ -320,7 +363,7 @@ function Results({
           )}
         </div>
       </div>
-      <div className="card" style={{ padding: 26, gap: 4 }}>
+      <div className="card quiz-review-card" style={{ padding: 26, gap: 4 }}>
         <h2 style={{ fontSize: 24, marginBottom: 8 }}>Review your answers</h2>
         {quiz.questions.map((q, i) => {
           const a = answers[i];
@@ -331,7 +374,7 @@ function Results({
                 {good ? "✓" : "✕"}
               </span>
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-                <span style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 600, lineHeight: 1.3 }}>
+                <span className="quiz-review__title" style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 600, lineHeight: 1.3 }}>
                   {i + 1}. {q.text}
                 </span>
                 <span>

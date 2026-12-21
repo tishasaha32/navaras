@@ -3276,6 +3276,80 @@ body:has(.reader) .site-footer {
   justify-content: center;
   font-weight: 700;
 }
+/* Phones: tighter cards so questions, answers and explanations get the width, and the intro's numbers sit in a compact 2 × 2. */
+@media (max-width: 540px) {
+  .quiz-panel {
+    padding: 22px 18px;
+  }
+  .quiz-panel__title {
+    font-size: 26px;
+  }
+  .quiz-stats {
+    --min: 120px !important;
+    gap: 8px !important;
+  }
+  .quiz-stat {
+    padding: 10px 14px;
+    border-radius: 14px;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .quiz-stat span {
+    font-size: 12px;
+  }
+  .quiz-stat strong {
+    font-size: 22px;
+  }
+  .quiz-card {
+    padding: 20px 16px;
+    border-radius: 20px;
+    gap: 16px;
+  }
+  .quiz-card h2 {
+    font-size: 23px !important;
+  }
+  .quiz-option {
+    gap: 12px;
+    min-height: 54px;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+  .quiz-option__dot {
+    width: 30px;
+    height: 30px;
+  }
+  .quiz-feedback {
+    gap: 12px;
+    padding: 14px;
+  }
+  .quiz-feedback__dot {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+  .quiz-review-card {
+    padding: 20px 16px !important;
+  }
+  .quiz-review {
+    gap: 12px;
+  }
+  .quiz-review__title {
+    font-size: 17px !important;
+  }
+  .quiz-review__dot {
+    width: 28px;
+    height: 28px;
+  }
+  .quiz-score {
+    width: 136px;
+    height: 136px;
+  }
+  .quiz-score strong {
+    font-size: 40px;
+  }
+}
 
 /* My learning */
 .ml-current {
