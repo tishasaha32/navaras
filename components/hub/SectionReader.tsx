@@ -161,7 +161,10 @@ export default function SectionReader({ section: s, view, summary, categoryName,
                           {i + 1}
                         </span>
                       )}
-                      <span style={{ flex: 1 }}>{c.title}</span>
+                      <span className="reader-link__text">
+                        {c.title}
+                        {c.desc && <span className="reader-link__desc">{c.desc}</span>}
+                      </span>
                       {done && <CheckCircle size={24} />}
                     </Link>
                   );

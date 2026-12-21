@@ -122,7 +122,7 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
                   <span className="muted" style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}>
                     Section
                   </span>
-                  <span style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 600, lineHeight: 1.15 }}>{cur.title}</span>
+                  <span style={{ color: "var(--ink)", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 600, lineHeight: 1.2 }}>{cur.title}</span>
                   <span className="muted" style={{ fontSize: 14, marginTop: 4 }}>
                     Next chapter: <strong style={{ color: "var(--ink)" }}>{curNext.title}</strong>
                   </span>
