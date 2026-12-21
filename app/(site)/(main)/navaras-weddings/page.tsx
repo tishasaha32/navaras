@@ -138,7 +138,7 @@ export default async function WeddingsPage() {
                       src="/images/mandala-light.svg"
                       alt=""
                       aria-hidden="true"
-                      style={{ position: "absolute", left: "-6%", top: "-6%", width: "112%", height: "112%", maxWidth: "none" }}
+                      style={{ position: "absolute", left: "-6%", top: "-6%", width: "112%", height: "112%", maxWidth: "none", opacity: 0.3 }}
                     />
                     <div
                       className="arch-tile"

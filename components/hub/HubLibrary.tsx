@@ -38,27 +38,30 @@ export default function HubLibrary({ hub, initialCategory }: { hub: HubSummary; 
   return (
     <>
       {/* HERO */}
-      <section className="hero-section" style={{ padding: "clamp(64px, 10vw, 96px) clamp(16px, 5vw, 32px) clamp(40px, 8vw, 72px)" }}>
+      <section className="hero-section hero--dark hub-hero" style={{ padding: "clamp(64px, 9vw, 96px) clamp(16px, 5vw, 32px) clamp(48px, 8vw, 84px)" }}>
         <Toran />
-        <Mandala variant="light" style={{ left: -320, top: -180, width: 640, height: 640 }} />
-        <div className="container" style={{ display: "flex", flexWrap: "wrap", gap: 48, alignItems: "center", justifyContent: "space-between" }}>
+        <Mandala style={{ right: -300, top: -240, width: 700, height: 700 }} />
+        <Mandala variant="light" reverse style={{ left: -360, bottom: -400, width: 640, height: 640 }} />
+        <div className="container" style={{ position: "relative", zIndex: 1, display: "flex", flexWrap: "wrap", gap: 48, alignItems: "center", justifyContent: "space-between" }}>
           <div className="stack" style={{ flex: "1 1 560px", minWidth: 0, gap: 16 }}>
-            <p lang="sa" className="dev" style={{ fontSize: 23, fontWeight: 400 }}>
-              नाट्यशास्त्र
+            <p className="hero__kicker">
+              <span lang="sa" className="hero__kicker-dev">
+                नाट्यशास्त्र
+              </span>
             </p>
-            <h1 className="display" style={{ fontSize: "clamp(40px, 4.5vw, 64px)" }}>
+            <h1 className="display hero__title" style={{ fontSize: "clamp(40px, 4.8vw, 68px)" }}>
               Natyashastra Hub
             </h1>
             <Divider />
-            <p className="muted" style={{ fontSize: 17, maxWidth: 620 }}>
+            <p className="hero__lead" style={{ fontSize: 18, maxWidth: 620 }}>
               {learner
                 ? `Welcome back${learner.name && `, ${learner.name}`}. Pick a section to keep reading, or take a quiz to test yourself.`
                 : "The theory behind classical Indian dance, organised into sections and chapters. Reading is free for everyone — log in to save your progress and take the quizzes."}
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <span className="count-pill">{plural(hub.sections.length, "section", "sections")}</span>
-              <span className="count-pill">{plural(t.chapters, "chapter", "chapters")}</span>
-              <span className="count-pill">{plural(t.quizzes, "quiz", "quizzes")}</span>
+              <span className="count-pill count-pill--dark">{plural(hub.sections.length, "section", "sections")}</span>
+              <span className="count-pill count-pill--dark">{plural(t.chapters, "chapter", "chapters")}</span>
+              <span className="count-pill count-pill--dark">{plural(t.quizzes, "quiz", "quizzes")}</span>
             </div>
           </div>
 
@@ -129,14 +132,13 @@ export default function HubLibrary({ hub, initialCategory }: { hub: HubSummary; 
       </section>
 
       {/* LIBRARY */}
-      <section id="library" className="section section--jaal" style={{ paddingTop: "clamp(48px, 10vw, 96px)", paddingBottom: "clamp(56px, 10vw, 104px)", scrollMarginTop: 60 }}>
+      <section id="library" className="section section--jaal hub-lib" style={{ paddingTop: "clamp(48px, 10vw, 96px)", paddingBottom: "clamp(56px, 10vw, 104px)", scrollMarginTop: 60 }}>
         <div className="container" style={{ display: "flex", flexDirection: "column", gap: 36 }}>
-          <div className="section-head">
+          <div className="section-head hub-lib-head">
             <p className="eyebrow">Library</p>
             <h2 className="h2" style={{ fontSize: "clamp(30px, 3.4vw, 44px)" }}>
               Choose a section
             </h2>
-            <Divider />
             {usedCats.length > 1 && (
               <div role="group" aria-label="Filter by category" className="hub-chips">
                 {[{ id: "all", name: "All sections", dev: "" }, ...usedCats].map((c) => (

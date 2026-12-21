@@ -21,7 +21,7 @@ export default function ComingSoon() {
   return (
     <main className="launch">
       <Toran />
-      <Mandala style={{ width: 760, height: 760, left: "50%", top: "50%", marginLeft: -380, marginTop: -380, opacity: 0.28 }} />
+      <Mandala style={{ width: 760, height: 760, left: "50%", top: "50%", marginLeft: -380, marginTop: -380, opacity: 0.16 }} />
       <div className="launch__inner">
         <img src="/images/logo.png" alt="Navaras" className="launch__logo" />
         <p lang="hi" className="dev">

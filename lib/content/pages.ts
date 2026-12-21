@@ -77,6 +77,22 @@ const landing: PageSchema = {
           ],
           v: [
             { label: "Natyashastra Hub", href: "/natyashastra-hub" },
+            { label: "Metronome Practice", href: "/tala-metronome" },
+            { label: "My learning", href: "/natyashastra-hub/my-learning" },
+          ],
+        },
+        { k: "moreLabel", label: "Dropdown name", t: "text", v: "More services" },
+        {
+          k: "more",
+          label: "Dropdown links",
+          t: "list",
+          item: "Link",
+          items: "Links",
+          sub: [
+            { k: "label", label: "Label", t: "text" },
+            { k: "href", label: "Goes to", t: "text", ph: "/page-address" },
+          ],
+          v: [
             { label: "Dance Company", href: "/navaras-dance-company" },
             { label: "Weddings", href: "/navaras-weddings" },
             { label: "Dresses", href: "/navaras-dresses" },
@@ -87,21 +103,43 @@ const landing: PageSchema = {
     {
       id: "hero",
       title: "Top section",
-      desc: "The first thing visitors see.",
+      desc: "The first thing visitors see: the Hub and the metronome.",
       fields: [
-        { k: "kicker", label: "Small line above the heading", t: "text", v: "नृत्य · उत्सव · शृंगार" },
-        { k: "heading", label: "Heading", t: "area", help: HIGHLIGHT_HELP, v: "Dance, celebration and costume, rooted in the *Natyashastra*." },
+        { k: "kicker", label: "Small line above the heading", t: "text", v: "नाट्यशास्त्र · ताल" },
+        { k: "heading", label: "Heading", t: "area", help: HIGHLIGHT_HELP, v: "Learn the *Natyashastra*. Keep time in every *tala*." },
         {
           k: "text",
           label: "Introduction",
           t: "area",
-          v: "Navarasa — the nine emotions of classical Indian performance — runs through everything we do. Learn the art, celebrate your wedding with it, and dress for it.",
+          v: "The theory of classical Indian dance, explained in simple words, and a tala metronome with real tabla and mridangam to practise with.",
         },
         { k: "b1", label: "First button", t: "text", v: "Explore the Natyashastra Hub" },
-        { k: "b1h", label: "First button goes to", t: "text", v: "#hub-intro" },
-        { k: "b2", label: "Second button", t: "text", v: "Our services" },
-        { k: "b2h", label: "Second button goes to", t: "text", v: "#services" },
-        { k: "img", label: "Image (arched frame)", t: "image", v: IMG.homeHero },
+        { k: "b1h", label: "First button goes to", t: "text", v: "/natyashastra-hub" },
+        { k: "b2", label: "Second button", t: "text", v: "Open the tala metronome" },
+        { k: "b2h", label: "Second button goes to", t: "text", v: "/tala-metronome" },
+        { k: "img", label: "Picture (arched frame)", t: "image", v: IMG.homeHero },
+        {
+          k: "facts",
+          label: "Small facts under the buttons",
+          t: "list",
+          item: "Fact",
+          items: "Facts",
+          sub: [
+            { k: "num", label: "Big text", t: "text" },
+            { k: "label", label: "Small text", t: "text" },
+          ],
+          v: [
+            { num: "35", label: "Suladi talas to practise" },
+            { num: "2", label: "Traditions, Hindustani and Carnatic" },
+            { num: "Free", label: "To read, always" },
+          ],
+        },
+        { k: "hubDev", label: "Hub card: Devanagari", t: "text", v: "नाट्यशास्त्र" },
+        { k: "hubTitle", label: "Hub card: title", t: "text", v: "Natyashastra Hub" },
+        { k: "hubText", label: "Hub card: text", t: "text", v: "Rasa, abhinaya, hasta mudras, tala and more, one concept at a time." },
+        { k: "talaDev", label: "Metronome card: Devanagari", t: "text", v: "ताल" },
+        { k: "talaTitle", label: "Metronome card: title", t: "text", v: "Tala Metronome" },
+        { k: "talaText", label: "Metronome card: text", t: "text", v: "Hindustani and Carnatic talas, played on real tabla and mridangam." },
       ],
     },
     {
@@ -179,10 +217,10 @@ const landing: PageSchema = {
     {
       id: "services",
       title: "Our services",
-      desc: "The three cards just before the footer.",
+      desc: "The small strip of links just before the footer.",
       fields: [
-        { k: "eyebrow", label: "Small label", t: "text", v: "Our services" },
-        { k: "heading", label: "Heading", t: "text", v: "Learn the art. Celebrate with it. Dress for it." },
+        { k: "eyebrow", label: "Small label", t: "text", v: "Also from Navaras" },
+        { k: "heading", label: "Heading", t: "text", v: "Classes, weddings and costumes" },
         {
           k: "cards",
           label: "Service cards",

@@ -17,7 +17,7 @@ const loginHref = (next: string) => `${HUB_PATH}/login?next=${encodeURIComponent
  * and the Admin link only for the admin's account.
  * Firebase is loaded after the page appears, so it stays out of the pages' main bundle.
  */
-export default function MainHeader({ links }: { links: NavLink[] }) {
+export default function MainHeader({ links, more }: { links: NavLink[]; more?: { label: string; links: NavLink[] } }) {
   const pathname = usePathname();
   const [auth, setAuth] = useState<Auth | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -50,6 +50,7 @@ export default function MainHeader({ links }: { links: NavLink[] }) {
   return (
     <Header
       links={links}
+      more={more}
       cta={signedIn === false ? { href: loginHref(pathname), label: "Log in" } : undefined}
       onSignOut={signedIn ? () => void signOut() : undefined}
       showAdmin={admin}

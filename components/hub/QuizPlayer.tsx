@@ -78,7 +78,7 @@ export default function QuizPlayer({
 
       {ready && !learner && (
         <div className="quiz-panel quiz-panel--center" style={{ padding: "clamp(32px, 8vw, 56px) clamp(16px, 5vw, 32px)" }}>
-          <Mandala style={{ left: "50%", top: "50%", width: 640, height: 640, margin: "-320px 0 0 -320px", opacity: 0.35 }} />
+          <Mandala style={{ left: "50%", top: "50%", width: 640, height: 640, margin: "-320px 0 0 -320px", opacity: 0.18 }} />
           <span aria-hidden="true" className="quiz-lock">
             <LockIcon size={34} />
           </span>

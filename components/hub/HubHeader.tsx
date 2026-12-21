@@ -18,11 +18,9 @@ export default function HubHeader() {
   return (
     <Header
       links={[
-        { href: HUB_PATH, label: "Hub", current: onHome },
-        { href: `${HUB_PATH}#library`, label: "Library", current: !onHome && !onMyLearning && !onLogin },
+        { href: HUB_PATH, label: "Hub", current: !onMyLearning && !onLogin },
         { href: "/tala-metronome", label: "Metronome Practice" },
-        ...(learner ? [{ href: `${HUB_PATH}/my-learning`, label: "My learning", current: onMyLearning }] : []),
-        { href: "/", label: "Main site" },
+        { href: `${HUB_PATH}/my-learning`, label: "My learning", current: onMyLearning },
       ]}
       cta={ready && !learner && !onLogin ? { href: loginHref(pathname), label: "Log in" } : undefined}
       onSignOut={learner ? () => void signOut() : undefined}

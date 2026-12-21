@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArchImage, ArrowIcon, Divider, Highlight, Mandala, Toran, minCol } from "@/components/ui";
+import { ArchImage, ArrowIcon, Divider, Highlight, Mandala, Toran } from "@/components/ui";
 import TalaFeature from "@/components/TalaFeature";
 import { section } from "@/lib/content/pages";
 import { getLive } from "@/lib/content/store";
@@ -14,36 +14,61 @@ export default async function Home() {
     <>
       {/* HERO */}
       {hero.visible && (
-      <section className="hero-section">
-        <Toran />
-        <div className="container split">
-          <div className="stack" style={{ flex: "1 1 540px" }}>
-            <p lang="hi" className="dev">
-              {hero.text("kicker")}
+      <section className="hero-section hero--dark">
+        <Mandala style={{ right: -300, top: -260, width: 760, height: 760 }} />
+        <Mandala variant="light" reverse style={{ left: -380, bottom: -420, width: 700, height: 700, opacity: 0.2 }} />
+        <div className="container split hero__split">
+          <div className="stack hero__copy">
+            <p className="hero__kicker">
+              <span lang="hi" className="hero__kicker-dev">{hero.text("kicker")}</span>
             </p>
-            <h1 className="display">
+            <h1 className="display hero__title">
               <Highlight text={hero.text("heading")} />
             </h1>
             <Divider />
-            <p className="lead">{hero.text("text")}</p>
+            <p className="lead hero__lead">{hero.text("text")}</p>
             <div className="btn-row" style={{ marginTop: 6 }}>
               {hero.text("b1") && (
-                <a href={hero.text("b1h") || "#hub-intro"} className="btn btn--primary">
+                <Link href={hero.text("b1h") || "/natyashastra-hub"} className="btn btn--saffron hero__btn">
                   {hero.text("b1")}
-                </a>
+                  <ArrowIcon />
+                </Link>
               )}
               {hero.text("b2") && (
-                <a href={hero.text("b2h") || "#services"} className="btn btn--outline">
+                <Link href={hero.text("b2h") || "/tala-metronome"} className="btn btn--outline hero__btn hero__btn--ghost">
                   {hero.text("b2")}
-                </a>
+                </Link>
               )}
             </div>
+            <ul className="hero__facts">
+              {hero.list("facts").map((f, i) => (
+                <li key={i}>
+                  <strong>{f.num}</strong>
+                  <span>{f.label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          {hero.text("img") && (
-            <div style={{ flex: "1 1 440px" }}>
-              <ArchImage src={hero.text("img")} alt="A classical dancer in a red and gold costume, mid-pose, under a warm spotlight" />
-            </div>
-          )}
+          <div className="hero__visual">
+            {hero.text("img") && (
+              <ArchImage src={hero.text("img")} alt="A classical dancer in a red and gold costume, mid-pose, under a warm spotlight" dark />
+            )}
+            <Link href={hero.text("b1h") || "/natyashastra-hub"} className="hero-float hero-float--hub">
+              <span lang="sa" className="hero-float__dev">{hero.text("hubDev")}</span>
+              <strong>{hero.text("hubTitle")}</strong>
+              <span>{hero.text("hubText")}</span>
+            </Link>
+            <Link href={hero.text("b2h") || "/tala-metronome"} className="hero-float hero-float--tala">
+              <span lang="hi" className="hero-float__dev">{hero.text("talaDev")}</span>
+              <strong>{hero.text("talaTitle")}</strong>
+              <span className="hero-beats" aria-hidden="true">
+                {Array.from({ length: 16 }, (_, i) => (
+                  <i key={i} style={{ animationDelay: `${i * 0.25}s` }} data-sam={i % 4 === 0 ? "" : undefined} />
+                ))}
+              </span>
+              <span>{hero.text("talaText")}</span>
+            </Link>
+          </div>
         </div>
       </section>
       )}
@@ -111,34 +136,21 @@ export default async function Home() {
       </section>
       )}
 
-      {/* SERVICES */}
+      {/* OTHER SERVICES: a small strip, so the Hub and the metronome stay the focus */}
       {services.visible && (
-      <section id="services" className="section section--jaal" style={{ paddingTop: "clamp(56px, 10vw, 120px)", paddingBottom: "clamp(56px, 10vw, 120px)", borderBottom: "none" }}>
-        <div className="container" style={{ display: "flex", flexDirection: "column", gap: "clamp(28px, 6vw, 56px)" }}>
-          <div className="section-head" style={{ maxWidth: 760 }}>
+      <section id="services" className="section home-more">
+        <div className="container home-more__inner">
+          <div className="home-more__head">
             <p className="eyebrow">{services.text("eyebrow")}</p>
-            <h2 className="h2" style={{ fontSize: "clamp(31px, 3.4vw, 44px)" }}>
-              {services.text("heading")}
-            </h2>
-            <Divider />
+            <h2 className="home-more__title">{services.text("heading")}</h2>
           </div>
-          <div className="grid-auto" style={minCol(320, { gap: 32 })}>
+          <div className="home-more__list">
             {services.list("cards").map((s, i) => (
-              <Link key={i} href={s.href || "/"} className="service-card">
-                <div className="service-card__media">{s.img && <img src={s.img} alt="" className="cover" />}</div>
-                <div className="service-card__body">
-                  <span lang="hi" className="dev" style={{ fontSize: 20, fontWeight: 400 }}>
-                    {s.dev}
-                  </span>
-                  <span style={{ fontFamily: "var(--font-display)", fontSize: 37, fontWeight: 600, lineHeight: 1 }}>
-                    {s.title}
-                  </span>
-                  <span className="label">{s.unit}</span>
-                  <span className="muted" style={{ maxWidth: 300 }}>
-                    {s.desc}
-                  </span>
-                  {s.btn && <span style={{ marginTop: 8, fontWeight: 700, color: "var(--rose)" }}>{s.btn} →</span>}
-                </div>
+              <Link key={i} href={s.href || "/"} className="home-more__item">
+                <span lang="hi" className="dev" style={{ fontSize: 17 }}>{s.dev}</span>
+                <strong>{s.unit}</strong>
+                <span className="muted">{s.desc}</span>
+                {s.btn && <span className="home-more__go">{s.btn} →</span>}
               </Link>
             ))}
           </div>

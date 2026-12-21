@@ -78,6 +78,7 @@
   top: -150px;
   width: 300px;
   height: 300px;
+  opacity: 0.3;
   pointer-events: none;
   animation: adm-spin 150s linear infinite;
 }

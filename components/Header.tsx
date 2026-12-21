@@ -2,14 +2,42 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ADMIN_HOME } from "@/lib/admin-email";
 
 type NavLink = { href: string; label: string; current?: boolean };
 
-export default function Header({ links, cta, onSignOut, showAdmin = false }: { links: NavLink[]; cta?: NavLink; onSignOut?: () => void; showAdmin?: boolean }) {
+export default function Header({
+  links,
+  more,
+  cta,
+  onSignOut,
+  showAdmin = false,
+}: {
+  links: NavLink[];
+  /** A "More" dropdown after the links. */
+  more?: { label: string; links: NavLink[] };
+  cta?: NavLink;
+  onSignOut?: () => void;
+  showAdmin?: boolean;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setMoreOpen(false), [pathname]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: MouseEvent) => !moreRef.current?.contains(e.target as Node) && setMoreOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,6 +87,31 @@ export default function Header({ links, cta, onSignOut, showAdmin = false }: { l
                 {l.label}
               </Link>
             ))}
+            {more && more.links.length > 0 && (
+              <div className="nav-more" ref={moreRef} data-open={moreOpen}>
+                <button type="button" className="nav-more__btn" aria-expanded={moreOpen} aria-haspopup="true" onClick={() => setMoreOpen((o) => !o)}>
+                  {more.label}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                <div className="nav-more__menu">
+                  {more.links.map((l) => (
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      aria-current={pathname.startsWith(l.href) ? "page" : undefined}
+                      onClick={() => {
+                        setOpen(false);
+                        setMoreOpen(false);
+                      }}
+                    >
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
             {/* Only for the admin's account; the admin itself checks again on the server. */}
             {showAdmin && (
               <Link href={ADMIN_HOME} aria-current={pathname.startsWith("/admin") ? "page" : undefined} onClick={() => setOpen(false)}>
