@@ -7,6 +7,7 @@ import { plainText } from "@/lib/content/plain";
 import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
 import HandGesture from "./HandGesture";
+import HandStage from "./HandStage";
 
 /** Systems whose talas are written below; the rest show "coming soon" until theirs are added. */
 const READY: MusicSystem[] = ["hindustani", "carnatic", "simple"];
@@ -182,10 +183,27 @@ function vibhagSummary(tala: Tala) {
  * The tala by hand: for each vibhag, a drawing of the clap (tali), wave (khali) or finger count on
  * every beat. The beat being played is lit.
  */
-function HandChart({ tala, beat }: { tala: Tala; beat: number }) {
+function HandChart({
+  tala,
+  carnatic,
+  beat,
+  selected,
+  onSelect,
+}: {
+  tala: Tala;
+  carnatic: boolean;
+  beat: number;
+  selected: number | null;
+  onSelect: (b: number) => void;
+}) {
   let at = 0;
+  const symbols = tala.symbols?.split(" ") ?? [];
   const parts = tala.groups.map((size, i) => {
-    const part = { start: at, size, mark: tala.marks?.[i] ?? "", khali: tala.marks?.[i] === "0" };
+    const mark = tala.marks?.[i] ?? "";
+    // Hindustani: each vibhag is a tali or khali (0). Carnatic: each anga by its sign and name; a Chapu is one row.
+    const part = carnatic
+      ? { start: at, size, mark: symbols[i] ?? "", name: mark || "Claps and pauses", khali: mark === "Druta" }
+      : { start: at, size, mark, name: mark === "0" ? "Khali" : "Tali", khali: mark === "0" };
     at += size;
     return part;
   });
@@ -201,15 +219,23 @@ function HandChart({ tala, beat }: { tala: Tala; beat: number }) {
         >
           <div className="metronome__hands-head">
             <span className="metronome__map-sign">{p.mark}</span>
-            <span>{p.khali ? "Khali" : "Tali"}</span>
+            <span>{p.name}</span>
           </div>
           <div className="metronome__hands-beats">
             {Array.from({ length: p.size }, (_, i) => p.start + i).map((b) => (
-              <div key={b} className="metronome__hand" data-active={b === beat || undefined}>
+              <button
+                key={b}
+                type="button"
+                className="metronome__hand"
+                data-active={b === beat || undefined}
+                aria-pressed={selected === b}
+                aria-label={`Beat ${b + 1}: ${tala.hands[b]}. Show it in 3D`}
+                onClick={() => onSelect(b)}
+              >
                 <HandGesture action={tala.hands[b]} />
                 <span className="metronome__hand-name">{tala.hands[b]}</span>
                 <span className="metronome__hand-num">{b + 1}</span>
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -353,6 +379,13 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           ? suladi(suladiIndex, jatiIndex)
           : null;
   const talaKey = tala ? `${tala.name}|${tala.hands.length}` : "";
+  /** The beat the 3D hands show while the metronome is stopped. */
+  const [handBeat, setHandBeat] = useState(0);
+  const [handKey, setHandKey] = useState(talaKey);
+  if (handKey !== talaKey) {
+    setHandKey(talaKey);
+    setHandBeat(0);
+  }
 
   // The scheduler reads these on every tick, so changes apply from the next beat without a restart.
   const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : null;
@@ -639,7 +672,29 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             </div>
           )}
 
-          {system === "hindustani" && <HandChart tala={tala} beat={beat} />}
+          {(system === "hindustani" || system === "carnatic") && (
+            <>
+              <HandStage
+                system={system}
+                hands={tala.hands}
+                groups={tala.groups}
+                marks={tala.marks ?? []}
+                beat={beat}
+                playing={playing}
+                beatSeconds={60 / (bpm * speed)}
+                selected={Math.min(handBeat, tala.hands.length - 1)}
+                onSelect={setHandBeat}
+              />
+              {/* The beat-by-beat chart stays folded away until someone asks for it. */}
+              <details className="metronome__chart">
+                <summary>
+                  <span className="metronome__chart-show">Show hand chart ({tala.hands.length} beats)</span>
+                  <span className="metronome__chart-hide">Hide hand chart</span>
+                </summary>
+                <HandChart tala={tala} carnatic={system === "carnatic"} beat={beat} selected={playing ? null : handBeat} onSelect={setHandBeat} />
+              </details>
+            </>
+          )}
           {system === "carnatic" && family && <AngaMap tala={tala} family={family} />}
 
           <div className="metronome__controls">

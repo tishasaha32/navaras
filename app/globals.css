@@ -6460,3 +6460,270 @@ body:has(.reader) .site-footer {
     width: min(42px, 100%);
   }
 }
+
+/* Metronome: 3D hands */
+.hand-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 18px;
+  margin: 4px 0 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fff8ec, #f6e6cc);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.hand-stage__view {
+  position: relative;
+  min-height: 300px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 70%, #fffdf8 0%, #f7e8d2 70%, #efd9b8 100%);
+  overflow: hidden;
+}
+.hand-stage__canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+.hand-stage__canvas:active {
+  cursor: grabbing;
+}
+.hand-stage__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hand-stage__still {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.hand-stage__still .hand {
+  width: 160px;
+  height: auto;
+  opacity: 0.55;
+}
+.hand-stage__view[data-state="loading"] .hand-stage__still .hand {
+  animation: hand-stage-pulse 1.2s ease-in-out infinite;
+}
+@keyframes hand-stage-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.hand-stage__hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.hand-stage__reset {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 5px 12px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hand-stage__info {
+  display: grid;
+}
+.hand-stage__now,
+.hand-stage__detail {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+.hand-stage__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.metronome .hand-stage__now {
+  margin: 0;
+  color: var(--maroon);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.1;
+  text-align: center;
+}
+.hand-stage__info:not([data-playing]) .hand-stage__now,
+.hand-stage__info[data-playing] .hand-stage__detail {
+  visibility: hidden;
+}
+.hand-stage__beat {
+  color: var(--rose-deep);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.metronome .hand-stage__title {
+  margin: 0;
+  color: var(--maroon);
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.6vw, 32px);
+  line-height: 1.1;
+}
+.metronome .hand-stage__text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.hand-stage__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.hand-stage__nav button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hand-stage__nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hand-stage__slow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.hand-stage__slow input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--rose);
+}
+.metronome .hand-stage__tip {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+/* The hand chart, folded away until asked for. */
+.metronome__chart {
+  margin: 4px 0 18px;
+}
+.metronome__chart > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.metronome__chart > summary::-webkit-details-marker {
+  display: none;
+}
+.metronome__chart > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s ease;
+}
+.metronome__chart[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.metronome__chart > summary:hover {
+  background: #fffaf0;
+}
+.metronome__chart > summary:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
+.metronome__chart[open] > summary {
+  margin-bottom: 10px;
+}
+.metronome__chart:not([open]) .metronome__chart-hide,
+.metronome__chart[open] .metronome__chart-show {
+  display: none;
+}
+.metronome__chart .metronome__hands {
+  margin: 0;
+}
+/* Hands in the chart are buttons that show their beat in 3D. */
+button.metronome__hand {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button.metronome__hand:hover {
+  background: var(--cream);
+}
+button.metronome__hand[aria-pressed="true"] {
+  background: #fdf1dc;
+  box-shadow: inset 0 0 0 2px var(--saffron);
+}
+button.metronome__hand[data-active] {
+  background: var(--blush);
+  box-shadow: inset 0 0 0 2px var(--rose);
+}
+@media (max-width: 760px) {
+  .hand-stage {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    gap: 10px;
+  }
+  .hand-stage__view {
+    min-height: 290px;
+  }
+  /* While playing on a phone the details fold away, so the card is just the hands and the move. */
+  .hand-stage__info[data-playing] .hand-stage__detail {
+    display: none;
+  }
+  .metronome .hand-stage__now {
+    padding: 0 0 4px;
+    font-size: 26px;
+  }
+  /* While playing, the hands stick just under the site header, a little smaller, so the beats
+     below (tali, khali, counts) can be scrolled into view beneath them. Stopped, they scroll away. */
+  .hand-stage[data-playing] {
+    position: sticky;
+    top: 88px;
+    z-index: 5;
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      0 10px 24px rgba(94, 26, 38, 0.16);
+  }
+  .hand-stage[data-playing] .hand-stage__view {
+    min-height: 230px;
+  }
+}
