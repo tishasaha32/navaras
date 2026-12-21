@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { plainText } from "@/lib/content/plain";
@@ -248,6 +249,45 @@ function HandChart({
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/**
+ * After a minute or more of practice, a card rises at the foot of the screen offering to note it in
+ * Abhyas. It is drawn on the page body, so it stays in view wherever the metronome sits.
+ */
+function PracticePopup({ minutes, tala, bpm, onClose }: { minutes: number; tala: string; bpm: number; onClose: () => void }) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const href = `${ABHYAS_PATH}?${new URLSearchParams({ new: "1", tala, bpm: String(bpm), minutes: String(minutes) })}`;
+  return createPortal(
+    <div className="practice-pop" role="dialog" aria-modal="false" aria-labelledby={titleId}>
+      <button type="button" className="practice-pop__close" aria-label="Close" onClick={onClose}>
+        ×
+      </button>
+      <span className="practice-pop__kicker">Abhyas · अभ्यास</span>
+      <p id={titleId} className="practice-pop__title">
+        You practised {minutes} {minutes === 1 ? "minute" : "minutes"}
+      </p>
+      <p className="practice-pop__text">
+        {tala} at {bpm} beats a minute. Note it in your practice journal and keep your streak going.
+      </p>
+      <div className="practice-pop__actions">
+        <a className="btn btn--maroon btn--sm" href={href}>
+          Note it in Abhyas
+        </a>
+        <button type="button" className="btn btn--outline btn--sm" onClick={onClose}>
+          Not now
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function Choice<T extends string | number>({ label, options, value, onChange }: { label: string; options: { value: T; label: string; sub?: string }[]; value: T | null; onChange: (v: T) => void }) {
   return (
     <div className="metronome__step">
@@ -322,11 +362,17 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   /** How long the metronome has played, so the time can be logged in Abhyas. */
   const playedFrom = useRef(0);
   const [practisedMs, setPractisedMs] = useState(0);
+  /** The Abhyas popup: offered each time the metronome stops, once a minute has been practised. */
+  const [logOpen, setLogOpen] = useState(false);
+  const closeLog = () => setLogOpen(false);
 
   const stop = () => {
     const played = playedFrom.current ? Date.now() - playedFrom.current : 0;
     playedFrom.current = 0;
-    if (played > 0) setPractisedMs((ms) => Math.min(ms + played, 600 * 60_000));
+    if (played > 0) {
+      setPractisedMs((ms) => Math.min(ms + played, 600 * 60_000));
+      setLogOpen(true);
+    }
     window.clearInterval(timer.current);
     cancelAnimationFrame(frame.current);
     queue.current = [];
@@ -680,13 +726,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           <p className="metronome__status" aria-live="polite">
             {playing ? `Cycle ${cycle} · ${Math.round(bpm * speed)} clicks a minute` : `${Math.round(bpm * speed)} clicks a minute at ${SPEEDS.find((s) => s.value === speed)?.label}. Press Play to start.`}
           </p>
-          {!playing && practisedMs >= 60_000 && (
-            <a
-              className="metronome__log"
-              href={`${ABHYAS_PATH}?${new URLSearchParams({ new: "1", tala: tala.name, bpm: String(Math.round(bpm * speed)), minutes: String(Math.round(practisedMs / 60_000)) })}`}
-            >
-              You practised {Math.round(practisedMs / 60_000)} min. Note it in your Abhyas journal →
-            </a>
+          {logOpen && !playing && practisedMs >= 60_000 && (
+            <PracticePopup minutes={Math.round(practisedMs / 60_000)} tala={tala.name} bpm={Math.round(bpm * speed)} onClose={closeLog} />
           )}
         </>
       )}

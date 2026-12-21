@@ -4973,20 +4973,85 @@ body:has(.reader) .site-footer {
   align-items: center;
 }
 
-.metronome__log {
-  align-self: center;
-  margin-top: 4px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: var(--maroon);
-  color: var(--ivory);
-  font-weight: 700;
-  font-size: 14px;
-  text-decoration: none;
-  text-align: center;
+/* Practice popup: after a minute or more of practice, a card at the foot of the screen offers to note it in Abhyas. */
+.practice-pop {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  width: min(440px, calc(100vw - 24px));
+  padding: 20px 22px 18px;
+  border: 1.5px solid var(--gold);
+  border-radius: 18px;
+  background: var(--ivory);
+  box-shadow: 0 18px 48px rgba(60, 20, 28, 0.28);
+  font-family: var(--font-body);
+  transform: translateX(-50%);
+  animation: practice-pop-in 0.28s ease-out;
 }
-.metronome__log:hover {
-  color: var(--gold-soft);
+@keyframes practice-pop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+.practice-pop__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.practice-pop__close:hover {
+  background: var(--cream);
+  color: var(--maroon);
+}
+.practice-pop__kicker {
+  color: var(--rose-deep);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.practice-pop__title {
+  margin: 4px 36px 6px 0;
+  color: var(--maroon);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.practice-pop__text {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.practice-pop__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .practice-pop {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 18px 18px 16px;
+  }
+  .practice-pop__actions .btn {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice-pop {
+    animation: none;
+  }
 }
 
 @media (max-width: 640px) {
