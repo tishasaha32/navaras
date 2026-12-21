@@ -3,7 +3,7 @@ import Link from "next/link";
 import Metronome from "@/components/Metronome";
 import { MUSIC_SYSTEMS } from "@/lib/content/music-systems";
 import Tabs from "@/components/Tabs";
-import { Divider, Toran } from "@/components/ui";
+import { Divider, Mandala, Toran } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Tala metronome",
@@ -32,20 +32,20 @@ const SOUNDS = [
 export default function TalaMetronomePage() {
   return (
     <>
-      <section className="hero-section tala-page__hero">
+      <section className="hero-section hero--dark tala-page__hero">
         <Toran />
-        <div className="container stack" style={{ gap: 18, maxWidth: 860 }}>
+        <Mandala style={{ right: -280, top: -240, width: 700, height: 700 }} />
+        <Mandala variant="light" reverse style={{ left: -380, bottom: -420, width: 640, height: 640, opacity: 0.2 }} />
+        <div className="container stack" style={{ gap: 18, maxWidth: 860, position: "relative", zIndex: 1 }}>
           <p className="tala-page__kicker">
-            <span className="hero-new__tag">New</span>
-            <span lang="hi" className="dev">
-              ताल
-            </span>
+            <span className="hero__kicker-dev">ताल</span>
+            <span className="tala-page__new">New</span>
           </p>
-          <h1 className="display" style={{ fontSize: "clamp(36px, 4.37vw, 58px)", lineHeight: 1.05 }}>
-            Keep time with every <span style={{ color: "var(--rose)" }}>tala</span>.
+          <h1 className="display hero__title" style={{ fontSize: "clamp(38px, 4.8vw, 66px)", lineHeight: 1.05 }}>
+            Keep time with every <span style={{ color: "var(--saffron)" }}>tala</span>.
           </h1>
           <Divider />
-          <p className="lead">
+          <p className="lead hero__lead">
             A metronome made for Indian classical dance. See the theka or sollu, follow where to clap, count and wave, and practise at half,
             normal, double or four times the speed.
           </p>
@@ -61,7 +61,7 @@ export default function TalaMetronomePage() {
         </div>
       </section>
 
-      <section className="section section--ivory tala-page__practice">
+      <section className="section section--jaal tala-page__practice">
         <div className="container" style={{ maxWidth: 980 }}>
           <Tabs
             id="tala-systems"

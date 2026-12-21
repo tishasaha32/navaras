@@ -4656,3 +4656,38 @@ body:has(.reader) .site-footer {
   padding: 0 14px;
   font-size: 14px;
 }
+
+/* ---------- Tāla metronome page: dark hero to match the home page ---------- */
+.tala-page__hero.hero--dark {
+  padding-top: clamp(72px, 8vw, 104px);
+  padding-bottom: clamp(48px, 7vw, 80px);
+}
+.tala-page__new {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--saffron);
+  color: var(--maroon-deep);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero--dark .tala-page__steps li {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(240, 200, 120, 0.4);
+  box-shadow: none;
+  backdrop-filter: blur(4px);
+}
+.hero--dark .tala-page__steps strong {
+  color: var(--ivory);
+}
+.hero--dark .tala-page__steps span:last-child {
+  color: var(--blush);
+}
+.hero--dark .tala-page__step-n {
+  background: var(--saffron);
+  color: var(--maroon-deep);
+}
+.tala-page__practice .tala-page__sound {
+  background: var(--ivory);
+}
