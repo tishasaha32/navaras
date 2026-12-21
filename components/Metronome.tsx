@@ -559,7 +559,9 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
       </div>
 
       {system && !READY.includes(system) ? (
-        <p className="metronome__status">{MUSIC_SYSTEMS.find((m) => m.value === system)?.label} talas are coming soon.</p>
+        <p className="metronome__status" data-soon>
+          {MUSIC_SYSTEMS.find((m) => m.value === system)?.label} talas are coming soon.
+        </p>
       ) : !tala ? (
         <p className="metronome__status">
           {system === "carnatic" && family === "suladi" ? "Choose a Jati and a Tala to start." : "Choose a tala above to start the metronome."}

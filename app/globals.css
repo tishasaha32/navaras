@@ -3920,6 +3920,24 @@ body:has(.reader) .site-footer {
 }
 
 /* ---------- Tāla metronome page ---------- */
+/* While a tradition's talas are still to come, its tab holds one line, so the page is short: the
+   footer then shows in full beneath it, as on a wide screen, instead of folding away on a phone. */
+@supports selector(::details-content) {
+  body:has(.tabs__panel:not([hidden]) .metronome__status[data-soon]) :is(.footer-all, .footer-col)::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+  body:has(.tabs__panel:not([hidden]) .metronome__status[data-soon]) .footer-all__toggle,
+  body:has(.tabs__panel:not([hidden]) .metronome__status[data-soon]) .footer-top .footer-col__title {
+    display: none;
+  }
+  body:has(.tabs__panel:not([hidden]) .metronome__status[data-soon]) .footer-col__title {
+    pointer-events: none;
+  }
+  body:has(.tabs__panel:not([hidden]) .metronome__status[data-soon]) .footer-col__title::after {
+    display: none;
+  }
+}
 /* Room at the top for the toran's garlands, as on My learning. Clip rather than hide the overflow,
    so the playing hands can stick under the header on a phone. */
 .tala-page__practice {
