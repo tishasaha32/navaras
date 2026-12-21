@@ -26,6 +26,13 @@ const PAGES: Record<string, Card> = {
     pills: ["Teentaal", "Adi Talam", "35 Suladi talas"],
     photo: "tala",
   },
+  abhyas: {
+    kicker: "Abhyas · practice journal",
+    title: "Note every *riyaz*. Watch your streak grow.",
+    text: "A free practice diary for every dancer: what you practised each day, how it went and what to work on next.",
+    pills: ["Every dance style", "Daily streak", "Free"],
+    photo: BUILTIN_IMAGES.danceHero,
+  },
   dance: {
     kicker: "Navaras Dance Company",
     title: "Classical dance, taught *live*, wherever you are",

@@ -36,6 +36,7 @@ const columns = [
     title: "Navaras",
     links: [
       { href: `${HUB_PATH}/my-learning`, label: "My learning" },
+      { href: "/abhyas", label: "Abhyas practice journal" },
       { href: "/contact", label: "Contact us" },
     ],
   },

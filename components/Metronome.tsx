@@ -4,7 +4,9 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react
 
 import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { plainText } from "@/lib/content/plain";
+import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
+import HandGesture from "./HandGesture";
 
 /** Systems whose talas are written below; the rest show "coming soon" until theirs are added. */
 const READY: MusicSystem[] = ["hindustani", "carnatic", "simple"];
@@ -165,44 +167,57 @@ type Family = "chapu" | "suladi";
 const kindOf = (tala: Tala, b: number) =>
   tala.bols[b] === REST ? "rest" : tala.hands[b] === "Clap" ? "clap" : tala.hands[b] === "Wave" ? "wave" : tala.hands[b] === "Pause" ? "pause" : "finger";
 
-/** The tala at a glance: matras, how many talis and khalis, and on which beats they fall. */
-function TaliKhali({ tala }: { tala: Tala }) {
-  let at = 1;
+/** "4 vibhags · 3 talis · 1 khali" for a Hindustani tala. */
+function vibhagSummary(tala: Tala) {
+  const khali = (tala.marks ?? []).filter((m) => m === "0").length;
+  const tali = tala.groups.length - khali;
+  return [
+    `${plural(tala.groups.length, "vibhag", "vibhags")} (${tala.groups.join(" + ")})`,
+    plural(tali, "tali", "talis"),
+    ...(khali ? [plural(khali, "khali", "khalis")] : []),
+  ];
+}
+
+/**
+ * The tala by hand: for each vibhag, a drawing of the clap (tali), wave (khali) or finger count on
+ * every beat. The beat being played is lit.
+ */
+function HandChart({ tala, beat }: { tala: Tala; beat: number }) {
+  let at = 0;
   const parts = tala.groups.map((size, i) => {
-    const part = { size, start: at, mark: tala.marks?.[i] ?? "", khali: tala.marks?.[i] === "0" };
+    const part = { start: at, size, mark: tala.marks?.[i] ?? "", khali: tala.marks?.[i] === "0" };
     at += size;
     return part;
   });
-  const tali = parts.filter((p) => !p.khali).length;
-  const khali = parts.length - tali;
   return (
-    <div className="metronome__map" aria-label={`${tala.hands.length} matras in ${parts.length} vibhags: ${tali} tali, ${khali} khali`}>
-      <div className="metronome__map-head">
-        <span>
-          <strong>{tala.hands.length}</strong> matras
-        </span>
-        <span>
-          <strong>{parts.length}</strong> vibhags
-        </span>
-        <span className="metronome__map-key" data-kind="clap">
-          <i /> <strong>{tali}</strong> {tali === 1 ? "tali" : "talis"}
-        </span>
-        {khali > 0 && (
-          <span className="metronome__map-key" data-kind="wave">
-            <i /> <strong>{khali}</strong> {khali === 1 ? "khali" : "khalis"}
-          </span>
-        )}
-      </div>
-      <div className="metronome__map-bar" aria-hidden="true">
-        {parts.map((p) => (
-          <MapPart key={p.start} kind={p.khali ? "wave" : "clap"} sign={p.mark} label={`${p.khali ? "Khali" : "Tali"} · ${p.start}`} size={p.size} />
-        ))}
-      </div>
+    <div className="metronome__hands" role="img" aria-label={`How to keep ${tala.name} by hand: ${tala.hands.join(", ")}`}>
+      {parts.map((p) => (
+        <div
+          key={p.start}
+          className="metronome__hands-part"
+          data-kind={p.khali ? "wave" : "clap"}
+          // Each vibhag gets room by its beats, so every hand is drawn the same size.
+          style={{ "--cols": p.size <= 5 ? p.size : Math.ceil(p.size / 2), "--size": p.size } as CSSProperties}
+        >
+          <div className="metronome__hands-head">
+            <span className="metronome__map-sign">{p.mark}</span>
+            <span>{p.khali ? "Khali" : "Tali"}</span>
+          </div>
+          <div className="metronome__hands-beats">
+            {Array.from({ length: p.size }, (_, i) => p.start + i).map((b) => (
+              <div key={b} className="metronome__hand" data-active={b === beat || undefined}>
+                <HandGesture action={tala.hands[b]} />
+                <span className="metronome__hand-name">{tala.hands[b]}</span>
+                <span className="metronome__hand-num">{b + 1}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
-/** One section of the tala map: its sign, where it starts, and a tick per beat. */
 function MapPart({ kind, sign, label, size, ticks }: { kind: string; sign: string; label: string; size: number; ticks?: string[] }) {
   return (
     <div className="metronome__map-part" data-kind={kind} style={{ flexGrow: size }}>
@@ -312,7 +327,7 @@ function Choice<T extends string | number>({ label, options, value, onChange }: 
 export default function Metronome({ system: fixedSystem, beats }: { system?: MusicSystem; beats?: number }) {
   const [chosenSystem, setSystem] = useState<MusicSystem | null>(null);
   const system = fixedSystem ?? chosenSystem;
-  const [hIndex, setHIndex] = useState<number | null>(null);
+  const [hIndex, setHIndex] = useState<number | null>(() => HINDUSTANI.findIndex((t) => t.name === "Teentaal"));
   const [family, setFamily] = useState<Family | null>(null);
   const [chapuIndex, setChapuIndex] = useState<number | null>(null);
   const [jatiIndex, setJatiIndex] = useState<number | null>(null);
@@ -352,7 +367,14 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const next = useRef({ time: 0, beat: 0, cycle: 1 });
   const queue = useRef<{ time: number; beat: number; cycle: number }[]>([]);
 
+  /** How long the metronome has played, so the time can be logged in Abhyas. */
+  const playedFrom = useRef(0);
+  const [practisedMs, setPractisedMs] = useState(0);
+
   const stop = () => {
+    const played = playedFrom.current ? Date.now() - playedFrom.current : 0;
+    playedFrom.current = 0;
+    if (played > 0) setPractisedMs((ms) => Math.min(ms + played, 600 * 60_000));
     window.clearInterval(timer.current);
     cancelAnimationFrame(frame.current);
     queue.current = [];
@@ -455,6 +477,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     schedule();
     timer.current = window.setInterval(schedule, LOOKAHEAD_MS);
     frame.current = requestAnimationFrame(draw);
+    playedFrom.current = Date.now();
     setPlaying(true);
   };
 
@@ -541,7 +564,16 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         )}
 
         {system === "hindustani" && (
-          <Choice label="Tala" value={hIndex} onChange={setHIndex} options={HINDUSTANI.map((t, i) => ({ value: i, label: t.name, sub: `${t.hands.length} beats` }))} />
+          <label className="metronome__step metronome__pick">
+            <span className="metronome__step-label">Tala</span>
+            <select value={hIndex ?? ""} onChange={(e) => setHIndex(Number(e.target.value))}>
+              {HINDUSTANI.map((t, i) => (
+                <option key={t.name} value={i}>
+                  {t.name} · {t.hands.length} beats
+                </option>
+              ))}
+            </select>
+          </label>
         )}
 
         {system === "carnatic" && (
@@ -580,6 +612,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             <strong>{tala.name}</strong>
             {tala.symbols && <span> · {tala.symbols}</span>}
             <span> · {tala.hands.length} beats</span>
+            {system === "hindustani" && vibhagSummary(tala).map((t) => <span key={t}> · {t}</span>)}
           </p>
 
           {hasBols && (
@@ -606,7 +639,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             </div>
           )}
 
-          {system === "hindustani" && <TaliKhali tala={tala} />}
+          {system === "hindustani" && <HandChart tala={tala} beat={beat} />}
           {system === "carnatic" && family && <AngaMap tala={tala} family={family} />}
 
           <div className="metronome__controls">
@@ -618,6 +651,16 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                 Tempo <strong>{bpm}</strong> beats/min
               </span>
               <input type="range" min={30} max={plainClick ? 240 : 120} step={1} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} />
+            </label>
+            <label className="metronome__field metronome__speed">
+              <span>Speed</span>
+              <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+                {SPEEDS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label} · {s.hint}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
 
@@ -631,15 +674,6 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               ))}
             </div>
           )}
-
-          <div className="metronome__speeds" role="group" aria-label="Speed">
-            {SPEEDS.map((s) => (
-              <button key={s.value} type="button" aria-pressed={speed === s.value} onClick={() => setSpeed(s.value)}>
-                <strong>{s.label}</strong>
-                <span>{s.hint}</span>
-              </button>
-            ))}
-          </div>
 
           <div className="metronome__cycle" aria-hidden="true">
             {sections.map((sec, g) => (
@@ -665,6 +699,14 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           <p className="metronome__status" aria-live="polite">
             {playing ? `Cycle ${cycle} · ${Math.round(bpm * speed)} clicks a minute` : `${Math.round(bpm * speed)} clicks a minute at ${SPEEDS.find((s) => s.value === speed)?.label}. Press Play to start.`}
           </p>
+          {!playing && practisedMs >= 60_000 && (
+            <a
+              className="metronome__log"
+              href={`${ABHYAS_PATH}?${new URLSearchParams({ new: "1", tala: tala.name, bpm: String(Math.round(bpm * speed)), minutes: String(Math.round(practisedMs / 60_000)) })}`}
+            >
+              You practised {Math.round(practisedMs / 60_000)} min. Note it in your Abhyas journal →
+            </a>
+          )}
         </>
       )}
     </div>

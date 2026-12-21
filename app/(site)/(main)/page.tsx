@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import { ArchImage, ArrowIcon, Divider, Highlight, Mandala } from "@/components/ui";
+import AbhyasFeature from "@/components/AbhyasFeature";
 import TalaFeature from "@/components/TalaFeature";
 import { section } from "@/lib/content/pages";
 import { getLive } from "@/lib/content/store";
@@ -19,6 +20,7 @@ export default async function Home() {
   const hero = section(doc, "hero");
   const hub = section(doc, "hub");
   const tala = section(doc, "tala");
+  const abhyas = section(doc, "abhyas");
   const services = section(doc, "services");
   const footer = section(doc, "footer");
   const sameAs = [footer.text("ig"), footer.text("yt"), footer.text("fb")].filter(Boolean);
@@ -160,6 +162,20 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      )}
+
+      {/* ABHYAS PRACTICE JOURNAL FEATURE */}
+      {abhyas.visible && (
+        <AbhyasFeature
+          eyebrow={abhyas.text("eyebrow")}
+          kicker={abhyas.text("kicker")}
+          heading={abhyas.text("heading")}
+          text={abhyas.text("text")}
+          features={abhyas.list("features").filter((f) => f.title)}
+          note={abhyas.text("note")}
+          btn={abhyas.text("btn")}
+          href={abhyas.text("btnh") || "/abhyas"}
+        />
       )}
 
       {/* OTHER SERVICES: a small strip, so the Hub and the metronome stay the focus */}
