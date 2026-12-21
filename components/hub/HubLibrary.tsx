@@ -2,22 +2,29 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Divider, LockIcon, Mandala, Sparkle, Toran } from "@/components/ui";
-import { CARD, THUMB, img } from "@/lib/img";
-import { HUB_PATH, type HubSummary } from "@/lib/content/hub";
-import { STATUS_BADGE, currentSection, nextInSection, sectionStats, totals } from "@/lib/learner/stats";
+import { Divider, Mandala, Sparkle, Toran } from "@/components/ui";
+import { THUMB, img } from "@/lib/img";
+import { HUB_PATH, type HubSummary, type SectionSummary } from "@/lib/content/hub";
+import { currentSection, nextInSection, sectionStats, totals } from "@/lib/learner/stats";
 import { loginHref } from "./HubBar";
-import { BookIcon, QuizIcon } from "./icons";
 import { useLearner } from "./LearnerProvider";
+import SectionTile from "./SectionTile";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-const PER_PAGE = 6;
+/** Cards a shelf shows before "View more": one row on a wide screen. A chosen category shows more. */
+const SHELF = 4;
+const SHELF_ALONE = 12;
+/** Cards each "View more" adds. */
+const MORE = 8;
+
+type Shelf = { id: string; name: string; dev: string; sections: SectionSummary[] };
 
 export default function HubLibrary({ hub }: { hub: HubSummary }) {
   const { ready, learner, progress } = useLearner();
   const [filter, setFilter] = useState("all");
-  const [page, setPage] = useState(1);
+  /** How many cards each shelf shows, by shelf id, once "View more" or "Show fewer" is pressed. */
+  const [shown, setShown] = useState<Record<string, number>>({});
 
   // A ?category= link (the footer has them) opens with that filter. Read here, not on the server,
   // so the page itself can be cached and every section is in the HTML search engines read.
@@ -26,18 +33,20 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
     if (id && hub.categories.some((c) => c.id === id)) setFilter(id);
   }, [hub.categories]);
   const t = totals(hub, progress);
-  const catName = (id: string) => hub.categories.find((c) => c.id === id)?.name ?? "";
-  const shown = hub.sections.filter((s) => filter === "all" || s.cat === filter);
-  const usedCats = hub.categories.filter((c) => hub.sections.some((s) => s.cat === c.id));
-  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-  const current = Math.min(page, pages);
-  const firstShown = (current - 1) * PER_PAGE;
-  const onPage = shown.slice(firstShown, firstShown + PER_PAGE);
 
-  const goToPage = (next: number) => {
-    setPage(next);
-    document.getElementById("library")?.scrollIntoView();
-  };
+  // One shelf per category, in the admin's order; a learner's finished sections move to their own
+  // Completed shelf at the end, and sections already begun lead their category.
+  const done = (s: SectionSummary) => !!learner && sectionStats(s, progress).status === "Completed";
+  const rank = (s: SectionSummary) => (learner && sectionStats(s, progress).status === "In progress" ? 0 : 1);
+  const open = (list: SectionSummary[]) => list.filter((s) => !done(s)).sort((a, b) => rank(a) - rank(b));
+  const loose = hub.sections.filter((s) => !hub.categories.some((c) => c.id === s.cat));
+  const shelves: Shelf[] = [
+    ...hub.categories.map((c) => ({ id: c.id, name: c.name, dev: c.dev, sections: open(hub.sections.filter((s) => s.cat === c.id)) })),
+    { id: "other", name: "More sections", dev: "", sections: open(loose) },
+    { id: "completed", name: "Completed", dev: "", sections: learner ? hub.sections.filter(done) : [] },
+  ].filter((g) => g.sections.length > 0);
+  const active = shelves.some((g) => g.id === filter) ? filter : "all";
+  const limitOf = (g: Shelf) => shown[g.id] ?? (active === "all" ? SHELF : SHELF_ALONE);
 
   const cur = learner ? currentSection(hub, progress) : undefined;
   const curStats = cur && sectionStats(cur, progress);
@@ -147,17 +156,17 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
             <h2 className="h2" style={{ fontSize: "clamp(30px, 3.4vw, 44px)" }}>
               Choose a section
             </h2>
-            {usedCats.length > 1 && (
+            {shelves.length > 1 && (
               <div role="group" aria-label="Filter by category" className="hub-chips">
-                {[{ id: "all", name: "All sections", dev: "" }, ...usedCats].map((c) => (
+                {[{ id: "all", name: "All sections", dev: "" }, ...shelves].map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     className="chip chip--dev"
-                    aria-pressed={filter === c.id}
+                    aria-pressed={active === c.id}
                     onClick={() => {
                       setFilter(c.id);
-                      setPage(1);
+                      setShown({});
                     }}
                   >
                     {c.name}
@@ -166,10 +175,8 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
                 ))}
               </div>
             )}
-            <span aria-live="polite" className="muted" style={{ fontSize: 14 }}>
-              {pages === 1
-                ? `Showing ${shown.length} of ${plural(hub.sections.length, "section", "sections")}`
-                : `Showing ${onPage.length === 1 ? firstShown + 1 : `${firstShown + 1}–${firstShown + onPage.length}`} of ${plural(shown.length, "section", "sections")}`}
+            <span className="muted" style={{ fontSize: 14 }}>
+              {plural(hub.sections.length, "section", "sections")} · pick one to see its chapters
             </span>
           </div>
 
@@ -178,87 +185,46 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
               New sections are on their way. Check back soon.
             </p>
           ) : (
-            <div className="grid-fill" style={{ "--min": "330px", gap: 24 } as React.CSSProperties}>
-              {hub.sections.map((s) => {
-                // Every section is in the HTML so search engines find them all; the others are only hidden.
-                const visible = onPage.includes(s);
-                const st = sectionStats(s, progress);
-                const next = nextInSection(s, progress);
-                const inProgress = learner && st.status === "In progress";
-                const cta = !learner ? "Start reading" : st.status === "Completed" ? "Review" : st.status === "In progress" ? "Continue" : "Start";
-                const href = learner && st.status === "Completed" ? (s.chapters[0] ? `${HUB_PATH}/${s.slug}/${s.chapters[0].slug}` : next?.href) : next?.href;
+            <div className="shelves">
+              {shelves.map((g) => {
+                const base = active === "all" ? SHELF : SHELF_ALONE;
+                const limit = limitOf(g);
+                const more = g.sections.length - limit;
+                // Every shelf and card is in the HTML so search engines find them all; the rest are only hidden.
                 return (
-                  <article key={s.id} className="sec-card" hidden={!visible}>
-                    <div className="sec-card__media">
-                      {s.img && <img {...img(s.img, "(max-width: 700px) 100vw, 380px", CARD)} alt={s.title} className="cover" loading="lazy" decoding="async" />}
-                      {catName(s.cat) && <span className="sec-card__cat">{catName(s.cat)}</span>}
-                      {learner && (
-                        <span className="sec-card__status" style={{ background: STATUS_BADGE[st.status].bg, color: STATUS_BADGE[st.status].ink }}>
-                          {st.status}
-                        </span>
-                      )}
+                  <section key={g.id} id={`shelf-${g.id}`} className="shelf" hidden={active !== "all" && active !== g.id} aria-labelledby={`shelf-${g.id}-title`}>
+                    <div className="shelf__head">
+                      <h3 id={`shelf-${g.id}-title`} className="shelf__title">
+                        {g.name}
+                        {g.dev && <span lang="sa">{g.dev}</span>}
+                      </h3>
+                      <span className="muted shelf__count">{plural(g.sections.length, "section", "sections")}</span>
                     </div>
-                    <div className="sec-card__body">
-                      <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        <h3 className="sec-card__title">{s.title}</h3>
-                        <span lang="sa" className="sec-card__dev">
-                          {s.dev}
-                        </span>
-                      </span>
-                      <span className="muted">{s.desc}</span>
-                      <span className="sec-card__meta">
-                        <span>
-                          <BookIcon />
-                          {plural(s.chapters.length, "chapter", "chapters")}
-                        </span>
-                        <span>
-                          <QuizIcon />
-                          {plural(s.quizzes.length, "quiz", "quizzes")}
-                        </span>
-                      </span>
-                      {learner ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
-                          <div aria-hidden="true" className="progress" style={{ height: 8 }}>
-                            <div style={{ width: `${st.pct}%` }} />
-                          </div>
-                          <span className="muted" style={{ fontSize: 13 }}>
-                            {st.read} of {plural(st.total, "chapter", "chapters")} read · {st.quizDone} of {plural(s.quizzes.length, "quiz", "quizzes")} taken
-                          </span>
-                        </div>
-                      ) : (
-                        ready && (
-                          <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, marginTop: 4 }}>
-                            <LockIcon size={14} />
-                            Quizzes and progress need a free login
-                          </span>
-                        )
-                      )}
-                      {href && (
-                        <Link href={href} className={`btn btn--sm ${inProgress ? "btn--primary" : "btn--outline"}`} style={{ marginTop: "auto", alignSelf: "flex-start", minHeight: 46 }}>
-                          {cta} →
-                        </Link>
-                      )}
+                    <div className="shelf__grid">
+                      {g.sections.map((s, i) => (
+                        <SectionTile key={s.id} s={s} progress={progress} tracked={!!learner} hidden={i >= limit} />
+                      ))}
                     </div>
-                  </article>
+                    {g.sections.length > base ? (
+                      <button
+                        type="button"
+                        className="shelf__more"
+                        aria-controls={`shelf-${g.id}`}
+                        onClick={() => {
+                          if (more > 0) setShown((x) => ({ ...x, [g.id]: limit + MORE }));
+                          else {
+                            setShown((x) => ({ ...x, [g.id]: base }));
+                            document.getElementById(`shelf-${g.id}`)?.scrollIntoView({ block: "nearest" });
+                          }
+                        }}
+                      >
+                        {more > 0 ? `View more · ${plural(more, "section", "sections")}` : "Show fewer"}
+                      </button>
+                    ) : null}
+                  </section>
                 );
               })}
             </div>
-          )}
-
-          {pages > 1 && (
-            <nav aria-label="Pages of sections" className="pagination">
-              <button type="button" className="pagination__step" disabled={current === 1} onClick={() => goToPage(current - 1)}>
-                ← Previous
-              </button>
-              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-                <button key={n} type="button" className="pagination__num" aria-label={`Page ${n}`} aria-current={n === current ? "page" : undefined} onClick={() => goToPage(n)}>
-                  {n}
-                </button>
-              ))}
-              <button type="button" className="pagination__step" disabled={current === pages} onClick={() => goToPage(current + 1)}>
-                Next →
-              </button>
-            </nav>
           )}
         </div>
       </section>

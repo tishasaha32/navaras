@@ -10,11 +10,17 @@ import { CheckCircle, QuizIcon } from "./icons";
 import { useLearner } from "./LearnerProvider";
 import { CARD, THUMB, img } from "@/lib/img";
 
-const TABS: ("all" | SectionStatus)[] = ["all", "In progress", "Completed", "Not started"];
+/** "To do" is everything not yet finished; finished sections sit apart under Completed. */
+const TABS: ("todo" | SectionStatus)[] = ["todo", "In progress", "Not started", "Completed"];
+const TAB_LABEL: Record<(typeof TABS)[number], string> = { todo: "To do", "In progress": "In progress", "Not started": "Not started", Completed: "Completed" };
+/** Rows shown before "View more", and how many each press adds. */
+const ROWS = 5;
+const MORE_ROWS = 10;
 
 export default function MyLearning({ hub }: { hub: HubSummary }) {
   const { ready, learner, progress } = useLearner();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("all");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("todo");
+  const [limit, setLimit] = useState(ROWS);
 
   if (!ready) return <section className="hero-section" style={{ minHeight: 600 }} aria-busy="true" />;
 
@@ -56,7 +62,12 @@ export default function MyLearning({ hub }: { hub: HubSummary }) {
   const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
   const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0);
 
-  const rows = stats.filter((x) => tab === "all" || x.st.status === tab);
+  const inTab = (k: (typeof TABS)[number]) =>
+    stats
+      .filter((x) => (k === "todo" ? x.st.status !== "Completed" : x.st.status === k))
+      // Sections already begun come first.
+      .sort((a, b) => Number(b.st.status === "In progress") - Number(a.st.status === "In progress"));
+  const rows = inTab(tab);
   const toTake = [] as { title: string; section: string; type: string; href: string }[];
   const done = [] as { title: string; section: string; score: number; href: string }[];
   for (const { s, st } of stats) {
@@ -188,8 +199,17 @@ export default function MyLearning({ hub }: { hub: HubSummary }) {
               <h2 style={{ fontSize: 28 }}>Your sections</h2>
               <div role="group" aria-label="Filter by status" className="segmented ml-tabs" style={{ background: "var(--sand)", border: "none" }}>
                 {TABS.map((k) => (
-                  <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} style={{ fontSize: 13 }}>
-                    {k === "all" ? "All" : k} <span style={{ opacity: 0.75 }}>{k === "all" ? stats.length : stats.filter((x) => x.st.status === k).length}</span>
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={tab === k}
+                    onClick={() => {
+                      setTab(k);
+                      setLimit(ROWS);
+                    }}
+                    style={{ fontSize: 13 }}
+                  >
+                    {TAB_LABEL[k]} <span style={{ opacity: 0.75 }}>{inTab(k).length}</span>
                   </button>
                 ))}
               </div>
@@ -197,10 +217,10 @@ export default function MyLearning({ hub }: { hub: HubSummary }) {
             <div style={{ display: "flex", flexDirection: "column" }}>
               {rows.length === 0 && (
                 <p className="muted" style={{ padding: "16px 4px", borderTop: "1px solid #F0E0C2" }}>
-                  Nothing here yet.
+                  {tab === "todo" && stats.length > 0 ? "You’ve finished every section. Well done!" : "Nothing here yet."}
                 </p>
               )}
-              {rows.map(({ s, st }) => {
+              {rows.slice(0, limit).map(({ s, st }) => {
                 const href = st.status === "Completed" ? (s.chapters[0] ? itemHref(s, s.chapters[0]) : null) : nextInSection(s, progress)?.href;
                 return (
                   <div key={s.id} className="ml-row">
@@ -231,6 +251,11 @@ export default function MyLearning({ hub }: { hub: HubSummary }) {
                 );
               })}
             </div>
+            {rows.length > ROWS && (
+              <button type="button" className="shelf__more" onClick={() => setLimit((n) => (n < rows.length ? n + MORE_ROWS : ROWS))}>
+                {limit < rows.length ? `View more · ${rows.length - limit} more` : "Show fewer"}
+              </button>
+            )}
           </div>
 
           <div style={{ flex: "1 1 340px", minWidth: 0, display: "flex", flexDirection: "column", gap: 22 }}>

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { HUB_PATH, itemHref } from "@/lib/content/hub";
+import { HUB_PATH, itemHref, sectionHref } from "@/lib/content/hub";
 import { getPublicHub } from "@/lib/content/store";
 import { SITE_URL } from "@/lib/seo";
 
@@ -20,8 +20,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.1 },
   ];
   const hub = await getPublicHub();
-  const chapters: MetadataRoute.Sitemap = hub.sections.flatMap((s) =>
-    s.chapters.map((c) => ({ url: `${SITE_URL}${itemHref(s, c)}`, changeFrequency: "monthly" as const, priority: 0.7 })),
-  );
+  const chapters: MetadataRoute.Sitemap = hub.sections.flatMap((s) => [
+    { url: `${SITE_URL}${sectionHref(s)}`, changeFrequency: "monthly" as const, priority: 0.8 },
+    ...s.chapters.map((c) => ({ url: `${SITE_URL}${itemHref(s, c)}`, changeFrequency: "monthly" as const, priority: 0.7 })),
+  ]);
   return [...pages, ...chapters];
 }
