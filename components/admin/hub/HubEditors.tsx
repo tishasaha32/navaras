@@ -12,12 +12,16 @@ export function newId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/** A chapter's one-line description stays short. */
+const DESC_MAX = 120;
+
 export function newChapter(thumb: string): Chapter {
   return {
     id: newId("chapter"),
     slug: "",
     status: "draft",
     title: "Untitled chapter",
+    desc: "",
     body: "",
     thumb,
   };
@@ -277,6 +281,19 @@ export function ChapterEditor({
           <input className="adm-input" value={c.title} onChange={(e) => set("title", e.target.value)} />
           <span className="adm-help">
             Page address: {HUB_PATH}/{slugify(s.title)}/{slugify(c.title)}
+          </span>
+        </label>
+        <label className="adm-field">
+          One-line description
+          <input
+            className="adm-input"
+            value={c.desc}
+            maxLength={DESC_MAX}
+            placeholder="What this chapter covers, in one short line"
+            onChange={(e) => set("desc", e.target.value)}
+          />
+          <span className="adm-help">
+            Shown under the chapter’s title on the section page, and to search engines. {c.desc.length}/{DESC_MAX}
           </span>
         </label>
         <ImageField label="Thumbnail" value={c.thumb} hint="Shown beside the chapter in the chapter list. JPG or PNG, at least 400px wide" removable onChange={(v) => set("thumb", v)} />

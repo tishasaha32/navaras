@@ -97,7 +97,14 @@ export default function SectionOverview({ section: s, categoryName }: { section:
                     <li key={c.id}>
                       <Link href={itemHref(s, c)} className={`ml-item${read ? " ml-item--done" : ""}`}>
                         <span className="sec-over__num">{read ? <CheckCircle size={20} /> : i + 1}</span>
-                        <strong style={{ flex: 1 }}>{c.title}</strong>
+                        <span style={{ flex: 1, display: "flex", flexDirection: "column", lineHeight: 1.3 }}>
+                          <strong>{c.title}</strong>
+                          {c.desc && (
+                            <span className="muted" style={{ fontSize: 13 }}>
+                              {c.desc}
+                            </span>
+                          )}
+                        </span>
                       </Link>
                     </li>
                   );

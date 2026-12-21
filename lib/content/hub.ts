@@ -12,6 +12,8 @@ export type Chapter = {
   slug: string;
   status: Status;
   title: string;
+  /** One short line about the chapter, shown under its title in the section's chapter list. */
+  desc: string;
   /** The whole lesson (sanitised rich text). */
   body: string;
   thumb: string;
@@ -115,11 +117,12 @@ export function lessonBody(summary: string, points: string[], rest = ""): string
 /** Chapters saved before lessons moved into `body` kept their text in `summary` and `points`. */
 export function upgradeChapters(hub: Hub): Hub {
   for (const s of hub.sections) {
-    s.chapters = s.chapters.map(({ id, slug, status, title, body, thumb, ...old }: Chapter & { summary?: string; points?: string[] }) => ({
+    s.chapters = s.chapters.map(({ id, slug, status, title, desc, body, thumb, ...old }: Chapter & { summary?: string; points?: string[] }) => ({
       id,
       slug,
       status,
       title,
+      desc: typeof desc === "string" ? desc : "",
       body: lessonBody(old.summary ?? "", old.points ?? [], body),
       thumb,
     }));
@@ -195,7 +198,7 @@ export type SectionSummary = {
   dev: string;
   desc: string;
   img: string;
-  chapters: { id: string; slug: string; title: string }[];
+  chapters: { id: string; slug: string; title: string; desc: string }[];
   quizzes: { id: string; slug: string; title: string; type: string }[];
 };
 
@@ -212,7 +215,7 @@ export function summarize(hub: Hub): HubSummary {
       dev: s.dev,
       desc: s.desc,
       img: s.img,
-      chapters: s.chapters.map((c) => ({ id: c.id, slug: c.slug, title: c.title })),
+      chapters: s.chapters.map((c) => ({ id: c.id, slug: c.slug, title: c.title, desc: c.desc })),
       quizzes: s.quizzes.map((q) => ({ id: q.id, slug: q.slug, title: q.title, type: q.type })),
     })),
   };

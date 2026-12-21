@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const isChapter = view.kind === "chapter";
   return pageMeta({
     title: isChapter ? `${entry.title} · ${s.title}` : `${entry.title} — ${s.title} quiz`,
-    description: isChapter ? describe(lessonText(s.chapters[view.index].body), s.desc) : describe(s.desc, s.title),
+    description: isChapter ? describe(s.chapters[view.index].desc || lessonText(s.chapters[view.index].body), s.desc) : describe(s.desc, s.title),
     path: itemHref(s, entry),
     og: isChapter ? `hub/${s.slug}/${entry.slug}` : "hub",
     type: isChapter ? "article" : "website",
@@ -74,7 +74,7 @@ export default async function ItemPage({ params }: Params) {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: chapter.title,
-    description: describe(lessonText(chapter.body), s.desc),
+    description: describe(chapter.desc || lessonText(chapter.body), s.desc),
     url,
     mainEntityOfPage: url,
     inLanguage: "en",

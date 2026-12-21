@@ -119,9 +119,12 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
               <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
                 <div className="hub-continue__img">{cur.img && <img {...img(cur.img, "168px", THUMB)} alt="" className="cover" decoding="async" />}</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                  <span className="muted" style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+                    Section
+                  </span>
                   <span style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 600, lineHeight: 1.15 }}>{cur.title}</span>
-                  <span className="muted" style={{ fontSize: 14 }}>
-                    Next: {curNext.title}
+                  <span className="muted" style={{ fontSize: 14, marginTop: 4 }}>
+                    Next chapter: <strong style={{ color: "var(--ink)" }}>{curNext.title}</strong>
                   </span>
                 </div>
               </div>

@@ -32,6 +32,7 @@ const hubSchema = z.object({
               slug: z.string().max(80).catch(""),
               status,
               title: short.min(1, "Every chapter needs a title."),
+              desc: z.string().trim().max(200).catch(""),
               body: z.string().max(100_000).transform(sanitizeRichText),
               thumb: image,
             }),

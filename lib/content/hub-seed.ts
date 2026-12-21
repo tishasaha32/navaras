@@ -360,6 +360,7 @@ function chapter(c: RawChapter, i: number, pool: string[]): Chapter {
     slug: id,
     status: "published",
     title,
+    desc: "",
     body: lessonBody(summary, points),
     thumb: pool[i % pool.length],
   };
