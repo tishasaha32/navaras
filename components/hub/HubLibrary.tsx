@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Divider, Mandala, Sparkle, Toran } from "@/components/ui";
 import { THUMB, img } from "@/lib/img";
 import { HUB_PATH, type HubSummary, type SectionSummary } from "@/lib/content/hub";
-import { currentSection, nextInSection, sectionStats, totals } from "@/lib/learner/stats";
+import { currentSection, nextInSection, sectionStats, totals, type SectionStatus } from "@/lib/learner/stats";
 import { loginHref } from "./HubBar";
 import { useLearner } from "./LearnerProvider";
 import SectionTile from "./SectionTile";
@@ -20,6 +20,7 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
   const { ready, learner, progress } = useLearner();
   const [filter, setFilter] = useState("all");
   const [limit, setLimit] = useState(FIRST);
+  const [status, setStatus] = useState<"any" | SectionStatus>("any");
 
   // A ?category= link (the footer has them) opens with that filter. Read here, not on the server,
   // so the page itself can be cached and every section is in the HTML search engines read.
@@ -29,18 +30,17 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
   }, [hub.categories]);
   const t = totals(hub, progress);
 
-  // The chips filter one feed: a learner's finished sections leave the other tabs for their own
-  // Completed tab, and sections already begun come first.
-  const done = (s: SectionSummary) => !!learner && sectionStats(s, progress).status === "Completed";
-  const rank = (s: SectionSummary) => (learner && sectionStats(s, progress).status === "In progress" ? 0 : 1);
-  const open = hub.sections.filter((s) => !done(s)).sort((a, b) => rank(a) - rank(b));
-  const completed = hub.sections.filter(done);
+  // The chips pick a category; a logged-in learner can also narrow the feed by status.
+  // Sections already begun come first.
+  const statusOf = (s: SectionSummary) => sectionStats(s, progress).status;
+  const rank = (s: SectionSummary) => (learner && statusOf(s) === "In progress" ? 0 : 1);
+  const byStatus = hub.sections.filter((s) => !learner || status === "any" || statusOf(s) === status).sort((a, b) => rank(a) - rank(b));
   const tabs = [
-    { id: "all", name: "All sections", dev: "", list: open },
-    ...hub.categories.map((c) => ({ id: c.id, name: c.name, dev: c.dev, list: open.filter((s) => s.cat === c.id) })),
-    { id: "completed", name: "Completed", dev: "", list: completed },
-  ].filter((k) => k.id === "all" || k.list.length > 0);
+    { id: "all", name: "All sections", dev: "" },
+    ...hub.categories.filter((c) => hub.sections.some((s) => s.cat === c.id)),
+  ];
   const tab = tabs.find((k) => k.id === filter) ?? tabs[0];
+  const list = tab.id === "all" ? byStatus : byStatus.filter((s) => s.cat === tab.id);
   const pick = (id: string) => {
     setFilter(id);
     setLimit(FIRST);
@@ -154,18 +154,37 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
             <h2 className="h2" style={{ fontSize: "clamp(30px, 3.4vw, 44px)" }}>
               Choose a section
             </h2>
-            {tabs.length > 1 && (
-              <div role="group" aria-label="Filter by category" className="hub-chips">
-                {tabs.map((c) => (
-                  <button key={c.id} type="button" className="chip chip--dev" aria-pressed={tab.id === c.id} onClick={() => pick(c.id)}>
-                    {c.name}
-                    {c.dev && <span lang="sa">{c.dev}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="hub-lib-filters">
+              {tabs.length > 1 && (
+                <div role="group" aria-label="Filter by category" className="hub-chips">
+                  {tabs.map((c) => (
+                    <button key={c.id} type="button" className="chip chip--dev" aria-pressed={tab.id === c.id} onClick={() => pick(c.id)}>
+                      {c.name}
+                      {c.dev && <span lang="sa">{c.dev}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {learner && (
+                <label className="hub-lib-status">
+                  <span className="sr-only">Show sections by progress</span>
+                  <select
+                    value={status}
+                    onChange={(e) => {
+                      setStatus(e.target.value as typeof status);
+                      setLimit(FIRST);
+                    }}
+                  >
+                    <option value="any">All progress</option>
+                    <option value="Not started">Not started</option>
+                    <option value="In progress">In progress</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </label>
+              )}
+            </div>
             <span className="muted" style={{ fontSize: 14 }}>
-              {plural(tab.list.length, "section", "sections")} · pick one to see its chapters
+              {plural(list.length, "section", "sections")} · pick one to see its chapters
             </span>
           </div>
 
@@ -176,26 +195,31 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
           ) : (
             <>
               {/* Every card is in the HTML so search engines find them all; the ones not shown are only hidden. */}
+              {list.length === 0 && (
+                <p className="muted" style={{ margin: 0, textAlign: "center" }}>
+                  {status === "Completed" ? "Sections you finish will show here." : "No sections here yet."}
+                </p>
+              )}
               <div className="sec-feed">
-                {[...tab.list, ...hub.sections.filter((s) => !tab.list.includes(s))].map((s) => {
-                  const at = tab.list.indexOf(s);
+                {[...list, ...hub.sections.filter((s) => !list.includes(s))].map((s) => {
+                  const at = list.indexOf(s);
                   return <SectionTile key={s.id} s={s} progress={progress} tracked={!!learner} hidden={at === -1 || at >= limit} />;
                 })}
               </div>
-              {tab.list.length > FIRST && (
+              {list.length > FIRST && (
                 <button
                   type="button"
                   className="shelf__more"
                   style={{ alignSelf: "center", marginTop: -12 }}
                   onClick={() => {
-                    if (limit < tab.list.length) setLimit(limit + MORE);
+                    if (limit < list.length) setLimit(limit + MORE);
                     else {
                       setLimit(FIRST);
                       document.getElementById("library")?.scrollIntoView();
                     }
                   }}
                 >
-                  {limit < tab.list.length ? `View more · ${plural(tab.list.length - limit, "section", "sections")}` : "Show fewer"}
+                  {limit < list.length ? `View more · ${plural(list.length - limit, "section", "sections")}` : "Show fewer"}
                 </button>
               )}
             </>

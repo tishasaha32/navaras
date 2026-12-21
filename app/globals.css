@@ -2687,6 +2687,45 @@ button {
   color: var(--gold-soft);
 }
 
+/* Library: category chips on the left, the progress dropdown on the right. */
+.hub-lib-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+}
+.hub-lib-filters .hub-chips {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hub-lib-status {
+  flex: none;
+  margin: 6px 0 0 auto;
+}
+.hub-lib-status select {
+  min-height: 40px;
+  padding: 0 38px 0 16px;
+  border: 1.5px solid var(--line-gold);
+  border-radius: 999px;
+  background: var(--ivory) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235E1A26' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;
+  color: var(--maroon);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  appearance: none;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .hub-lib-filters .hub-chips {
+    flex-basis: 100%;
+  }
+  .hub-lib-status {
+    margin-top: 0;
+  }
+}
+
 /* Library: one feed of small section cards, filtered by the chips above it. */
 .sec-feed {
   display: grid;
