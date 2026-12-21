@@ -2942,6 +2942,7 @@ button {
 .sec-over__list {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3112,7 +3113,7 @@ body:has(.reader) .site-footer {
 .reader-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
 .reader-link {
   display: flex;
