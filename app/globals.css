@@ -4197,6 +4197,14 @@ body:has(.reader) .site-footer {
   border-color: var(--rose);
   background: var(--blush);
 }
+.metronome__voice > .metronome__voice-note {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
 .metronome__voice button:disabled {
   opacity: 0.45;
   cursor: not-allowed;

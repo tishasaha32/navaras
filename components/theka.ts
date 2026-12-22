@@ -22,6 +22,12 @@ const FADE_IN = 0.006;
 const FADE = 0.02;
 /** A syllable is shortened at most this many times; beyond that it is cut at the next beat. */
 const MAX_SQUEEZE = 4;
+/**
+ * Too fast to recite: a beat shorter than this, or a recording that would have to be squeezed more
+ * than MOST_SQUEEZE times to keep up. There the voice is left out and the tabla keeps time alone.
+ */
+const FASTEST_BEAT = 0.2;
+const MOST_SQUEEZE = 2.5;
 
 export const THEKAS: Record<string, Theka[]> = {
   Dadra: [{ src: "/sounds/theka/dadra.m4a", beat: 1.115, onsets: [0.05, 1.165, 2.26, 3.395, 4.57, 5.585] }],
@@ -48,6 +54,12 @@ export const THEKAS: Record<string, Theka[]> = {
 
 /** The recording nearest in tempo to a beat of `beatS` seconds. */
 const nearest = (list: Theka[], beatS: number) => list.reduce((a, b) => (Math.abs(Math.log(b.beat / beatS)) < Math.abs(Math.log(a.beat / beatS)) ? b : a));
+
+/** Whether the recited theka plays at a beat of `beatS` seconds, or it is too fast and only the tabla plays. */
+export const thekaVoiceAt = (tala: string, beatS: number) => {
+  const list = THEKAS[tala];
+  return Boolean(list) && beatS >= FASTEST_BEAT && nearest(list, beatS).beat / beatS <= MOST_SQUEEZE;
+};
 
 /** The tempo a tala's slowest recording was played at, rounded to whole beats a minute. */
 export const thekaBpm = (tala: string) => {
@@ -173,7 +185,8 @@ export class ThekaPlayer {
   beat(tala: string, beatIndex: number, time: number, beatS: number): boolean {
     const list = THEKAS[tala];
     if (!list) return false;
-    if (beatIndex === 0) this.cycle = nearest(list, beatS);
+    // Decided at each sam, so the voice never drops out part-way through a cycle.
+    if (beatIndex === 0) this.cycle = thekaVoiceAt(tala, beatS) ? nearest(list, beatS) : null;
     const theka = this.cycle;
     const buffer = theka && ready.get(this.ctx)?.get(theka.src);
     if (!theka || !buffer || !list.includes(theka)) return false;

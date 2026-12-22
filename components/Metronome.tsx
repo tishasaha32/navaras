@@ -7,7 +7,7 @@ import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { plainText } from "@/lib/content/plain";
 import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
-import { THEKAS, ThekaPlayer, loadTheka, thekaBpm } from "./theka";
+import { THEKAS, ThekaPlayer, loadTheka, thekaBpm, thekaVoiceAt } from "./theka";
 import HandGesture from "./HandGesture";
 import FeetStage, { FootChart, beatLabel, stepsOf } from "./FeetStage";
 import HandStage from "./HandStage";
@@ -794,6 +794,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                   </button>
                 );
               })}
+              {tatkarOn(tala) && !thekaVoiceAt(tala.name, 60 / (bpm * speed)) && <span className="metronome__voice-note">Too fast to recite: only the tabla plays.</span>}
             </div>
           )}
 
