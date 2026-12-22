@@ -157,14 +157,15 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
 
 /**
  * Odissi's traditional talas, from the Navaras notes: each bhaga starts with a clap, or a wave (0),
- * then finger counts. The dharana is shown for each; it is not played until there are Mardala recordings.
+ * then finger counts from the little finger. The dharana is shown for each; it is not played until there are Mardala recordings.
  */
 const odissi = (name: string, groups: number[], marks: string[], dharana: string): Tala => ({
   name,
   groups,
   marks,
   bols: dharana.split(" "),
-  hands: groups.flatMap((g, i) => count(g, marks[i] === "0" ? "Wave" : "Clap", H_FINGERS)),
+  // As in Carnatic, the counts start from the little finger: clap, little, ring, middle.
+  hands: groups.flatMap((g, i) => count(g, marks[i] === "0" ? "Wave" : "Clap", FINGERS)),
 });
 
 const ODISSI: Tala[] = [
