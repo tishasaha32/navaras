@@ -207,8 +207,6 @@ function loopShape(p: number) {
 /* ---------- The hand ---------- */
 
 const SKIN = "#b87a52";
-/** Alta, the red dye dancers wear on the fingertips and palms. */
-const ALTA = "#7d0812";
 const GOLD = "#e3a43a";
 const ROSE_TINT = "#c7607c";
 /** Model metres to scene units. */
@@ -314,18 +312,17 @@ function makeHand(T: Three, model: import("three").Object3D, mirror: boolean): H
     shader.uniforms.glow = glow;
     shader.uniforms.glowThumb = glowThumb;
     shader.uniforms.glowColor = { value: new T.Color(GOLD) };
-    shader.uniforms.altaColor = { value: new T.Color(ALTA) };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 fingerW;\nattribute float thumbW;\nattribute float altaW;\nvarying vec4 vFingerW;\nvarying float vThumbW;\nvarying float vAlta;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFingerW = fingerW;\nvThumbW = thumbW;\nvAlta = altaW;");
+      .replace("#include <common>", "#include <common>\nattribute vec4 fingerW;\nattribute float thumbW;\nvarying vec4 vFingerW;\nvarying float vThumbW;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFingerW = fingerW;\nvThumbW = thumbW;");
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform vec4 glow;\nuniform float glowThumb;\nuniform vec3 glowColor;\nuniform vec3 altaColor;\nvarying vec4 vFingerW;\nvarying float vThumbW;\nvarying float vAlta;",
+        "#include <common>\nuniform vec4 glow;\nuniform float glowThumb;\nuniform vec3 glowColor;\nvarying vec4 vFingerW;\nvarying float vThumbW;",
       )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, altaColor, clamp(vAlta, 0.0, 1.0));\nfloat glowAmount = clamp(dot(vFingerW, glow) + vThumbW * glowThumb, 0.0, 1.0);\ndiffuseColor.rgb = mix(diffuseColor.rgb, glowColor, glowAmount * 0.8);",
+        "#include <color_fragment>\nfloat glowAmount = clamp(dot(vFingerW, glow) + vThumbW * glowThumb, 0.0, 1.0);\ndiffuseColor.rgb = mix(diffuseColor.rgb, glowColor, glowAmount * 0.8);",
       )
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += glowColor * 0.2 * glowAmount;");
   };
@@ -349,34 +346,8 @@ function makeHand(T: Three, model: import("three").Object3D, mirror: boolean): H
   geometry.setAttribute("fingerW", new T.BufferAttribute(fingerW, 4));
   geometry.setAttribute("thumbW", new T.BufferAttribute(thumbW, 1));
 
-  // Alta, as dancers wear it: red on the last segment of every finger and the thumb, and a round dot
-  // in the middle of the palm. Worked out in the model's rest pose, where the palm faces -x.
-  if (!geometry.getAttribute("altaW")) {
-    const bones = skinned.skeleton.bones;
-    const restAt = (name: string) => {
-      const i = bones.findIndex((b) => b.name === name);
-      return new T.Vector3().setFromMatrixPosition(skinned.skeleton.boneInverses[i].clone().invert()).applyMatrix4(skinned.bindMatrixInverse);
-    };
-    const palmMiddle = restAt("wrist").lerp(restAt("middle-finger-phalanx-proximal"), 0.55);
-    const palmSize = restAt("wrist").distanceTo(restAt("middle-finger-phalanx-proximal"));
-    const tipBone = bones.map((b) => /-finger-phalanx-distal$|-finger-tip$|^thumb-phalanx-distal$|^thumb-tip$/.test(b.name));
-    const pos = geometry.getAttribute("position");
-    const alta = new Float32Array(pos.count);
-    const p = new T.Vector3();
-    for (let v = 0; v < pos.count; v++) {
-      let tipW = 0;
-      for (let k = 0; k < 4; k++) if (tipBone[index.getComponent(v, k)]) tipW += weight.getComponent(v, k);
-      p.fromBufferAttribute(pos, v);
-      // The dot: on the palm side, within a fifth of the palm's length of its middle, with a soft edge.
-      const across = Math.hypot(p.y - palmMiddle.y, p.z - palmMiddle.z) / palmSize;
-      const dot = p.x < palmMiddle.x ? Math.max(0, Math.min(1, (0.27 - across) / 0.04)) : 0;
-      alta[v] = Math.max(Math.max(0, Math.min(1, (tipW - 0.2) / 0.2)), dot);
-    }
-    geometry.setAttribute("altaW", new T.BufferAttribute(alta, 1));
-  }
-
-  // Nails, set on the back of each fingertip where the model's skin is, red with the alta.
-  const nailMat = new T.MeshPhysicalMaterial({ color: "#a3101c", roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+  // Nails, set on the back of each fingertip where the model's skin is.
+  const nailMat = new T.MeshPhysicalMaterial({ color: "#d9a08c", roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25 });
   const nailShape = new T.SphereGeometry(1, 20, 10);
   const position = geometry.getAttribute("position");
   const vertex = new T.Vector3();

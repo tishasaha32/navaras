@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
  * Kathak tatkar in 3D: two feet with ghungroo, striking the floor on each beat as the footwork says.
- * The feet are the CC0 "Human foot 3D model" from OpenGameArt (public/models/feet), mirrored for the
- * left. Seen from the front, facing the dancer: their right foot is on the viewer's left.
+ * The foot is cut from the CC0 MakeHuman base mesh (public/models/feet), mirrored for the left. Seen from the front, facing the dancer: their right foot is on the viewer's left.
  */
 
 type Three = typeof import("three");
@@ -23,29 +22,37 @@ const footName = (s: Step) => (s.foot === "R" ? "Right" : "Left");
 
 /* ---------- Model ---------- */
 
-// The model is a right foot: toes along +z, sole on y = 0, big toe towards +x (it is about 8 units long).
-// The leg rises at about (0.2, -3.1); the back of the heel, where a heel tap pivots, is at z = -4.4.
+// The model is a right foot: toes along +z, sole on y = 0, big toe towards +x (it is 8 units long).
+// The leg rises at (0.2, -3.1), with the ankle joint 2.37 up. In a heel tap the foot bends up at the ankle.
 const SCALE = 0.2;
 const LEG_X = 0.2;
 const LEG_Z = -3.1;
-const HEEL_Z = (-4.4 - LEG_Z) * SCALE;
+const ANKLE_Y = 2.37;
+/** Points round the bottom of the heel (y, z in model units), kept on the floor as the foot bends. */
+const HEEL_PTS = [
+  [0, -4.06],
+  [0.15, -4.63],
+  [0.3, -4.74],
+  [0.6, -5.03],
+];
 /** How far apart the feet stand, and how much their toes turn out. The dancer faces +z, so their right is -x. */
 const APART = 0.5;
 const TURN_OUT = 0.12;
-/** A flat strike lifts the foot this high. In a heel tap the foot lifts less, toes up by TOES, and lands on the heel. */
+/** A flat strike lifts the foot this high. In a heel tap the foot lifts less, bends its toes up by TOES (radians) at the ankle, and lands on the heel. */
 const LIFT = 0.2;
 const HEEL_LIFT = 0.45;
-const TOES = 0.62;
-/** Alta, the red dye on the soles and toes. */
-const ALTA = "#7d0812";
+const TOES = 0.5;
+
 
 const SKIN = "#b87a52";
 const GOLD = "#d4a02f";
 
 type Foot = {
   root: import("three").Group;
-  /** Lifts the foot, and turns it about the back of the heel to raise the toes. */
+  /** Lifts the foot. */
   pivot: import("three").Group;
+  /** How far the foot is bent up at the ankle, in radians (read by its skin's shader). */
+  flex: { value: number };
   bells: import("three").Group;
   ring: import("three").Mesh<import("three").RingGeometry, import("three").MeshBasicMaterial>;
   heelRing: import("three").Mesh<import("three").RingGeometry, import("three").MeshBasicMaterial>;
@@ -56,19 +63,54 @@ type Foot = {
   struckHeel: boolean;
 };
 
-function makeFoot(T: Three, model: Obj3, left: boolean, skin: import("three").Material, shadowTex: import("three").Texture): Foot {
+/**
+ * The skin, bending the foot up at the ankle by `flex`: everything below the ankle turns about it, the
+ * leg above stays, and the band between blends, as a joint does.
+ */
+function footSkin(T: Three, flex: { value: number }) {
+  const skin = new T.MeshPhysicalMaterial({ color: SKIN, roughness: 0.5, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new T.Color("#ffc3a6"), clearcoat: 0.06, clearcoatRoughness: 0.6 });
+  skin.onBeforeCompile = (shader) => {
+    shader.uniforms.flex = flex;
+    const bend = (v: string, from: string) =>
+      `{ float w = 1.0 - smoothstep(${(ANKLE_Y - 0.7).toFixed(2)}, ${(ANKLE_Y + 0.9).toFixed(2)}, position.y); float a = -flex * w; float c = cos(a), s = sin(a);` +
+      ` vec3 q = ${from}; ${v} = vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z); }`;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float flex;")
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${bend("objectNormal", "objectNormal")}`)
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>\n${bend("transformed", `transformed - vec3(0.0, ${ANKLE_Y.toFixed(2)}, ${LEG_Z.toFixed(2)})`)}\ntransformed += vec3(0.0, ${ANKLE_Y.toFixed(2)}, ${LEG_Z.toFixed(2)});`,
+      );
+  };
+  return skin;
+}
+
+/** How far the heel would sink below the floor with the foot bent up by `flex`, in model units. */
+function heelSink(flex: number) {
+  const c = Math.cos(-flex);
+  const s = Math.sin(-flex);
+  let sink = 0;
+  for (const [y, z] of HEEL_PTS) {
+    const qy = y - ANKLE_Y;
+    const qz = z - LEG_Z;
+    sink = Math.max(sink, -(c * qy - s * qz + ANKLE_Y));
+  }
+  return sink;
+}
+
+function makeFoot(T: Three, model: Obj3, left: boolean, shadowTex: import("three").Texture): Foot {
   const root = new T.Group();
   root.position.x = left ? APART : -APART;
   root.rotation.y = left ? TURN_OUT : -TURN_OUT;
   if (left) root.scale.x = -1;
 
-  // Pivot at the back of the heel; the foot hangs inside it with its leg at the root's origin.
+  // The foot hangs inside `pivot`, which lifts it, with its leg at the root's origin.
   const pivot = new T.Group();
-  pivot.position.z = HEEL_Z;
   root.add(pivot);
   const inner = new T.Group();
-  inner.position.z = -HEEL_Z;
   pivot.add(inner);
+  const flex = { value: 0 };
+  const skin = footSkin(T, flex);
   const foot = model.clone();
   foot.scale.setScalar(SCALE);
   foot.position.set(-LEG_X * SCALE, 0, -LEG_Z * SCALE);
@@ -79,17 +121,17 @@ function makeFoot(T: Three, model: Obj3, left: boolean, skin: import("three").Ma
   inner.add(foot);
 
   // The hem of a churidar over the top of the leg, and ghungroo: rows of bells sewn close on a dark pad round the ankle.
-  const hem = new T.Mesh(new T.CylinderGeometry(0.24, 0.28, 0.3, 28), new T.MeshStandardMaterial({ color: "#6d1f33", roughness: 0.85 }));
-  hem.position.y = 1.1;
+  const hem = new T.Mesh(new T.CylinderGeometry(0.31, 0.34, 0.3, 32), new T.MeshStandardMaterial({ color: "#6d1f33", roughness: 0.85 }));
+  hem.position.y = 1.12;
   inner.add(hem);
   const bells = new T.Group();
   bells.position.y = 0.72;
   inner.add(bells);
-  const pad = new T.Mesh(new T.CylinderGeometry(0.225, 0.235, 0.5, 32, 1, true), new T.MeshStandardMaterial({ color: "#1d1a24", roughness: 0.8, side: T.DoubleSide }));
+  const pad = new T.Mesh(new T.CylinderGeometry(0.3, 0.31, 0.5, 36, 1, true), new T.MeshStandardMaterial({ color: "#1d1a24", roughness: 0.8, side: T.DoubleSide }));
   bells.add(pad);
   const bellGeo = new T.SphereGeometry(0.036, 12, 8);
   const bellMat = new T.MeshStandardMaterial({ color: GOLD, metalness: 0.85, roughness: 0.28 });
-  const rows = Array.from({ length: 6 }, (_, i) => ({ y: 0.2 - i * 0.075, r: 0.245 + i * 0.003, n: 21, off: (i % 2) * 0.5 }));
+  const rows = Array.from({ length: 6 }, (_, i) => ({ y: 0.2 - i * 0.075, r: 0.32 + i * 0.003, n: 26, off: (i % 2) * 0.5 }));
   for (const row of rows) {
     const set = new T.InstancedMesh(bellGeo, bellMat, row.n);
     const m = new T.Matrix4();
@@ -114,10 +156,10 @@ function makeFoot(T: Three, model: Obj3, left: boolean, skin: import("three").Ma
   root.add(ring);
   const heelRing = new T.Mesh(new T.RingGeometry(0.2, 0.26, 40), ringMat());
   heelRing.rotation.x = -Math.PI / 2;
-  heelRing.position.set(0, 0.008, HEEL_Z + 0.13);
+  heelRing.position.set(0, 0.008, (-4.4 - LEG_Z) * SCALE);
   root.add(heelRing);
 
-  return { root, pivot, bells, ring, heelRing, shadow, lift: 0, toes: 0, struckAt: -1e9, struckHeel: false };
+  return { root, pivot, flex, bells, ring, heelRing, shadow, lift: 0, toes: 0, struckAt: -1e9, struckHeel: false };
 }
 
 /** A soft round shadow, drawn once. */
@@ -198,10 +240,8 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
   edge.position.set(0, 0.002, 0.3);
   scene.add(edge);
 
-  // The skin's colour comes from the model's vertex colours: skin, with alta on the soles and toes.
-  const skin = new T.MeshPhysicalMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.5, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new T.Color("#ffc3a6"), clearcoat: 0.06, clearcoatRoughness: 0.6 });
   const shadowTex = shadowTexture(T);
-  const feet = { R: makeFoot(T, model, false, skin, shadowTex), L: makeFoot(T, model, true, skin, shadowTex) };
+  const feet = { R: makeFoot(T, model, false, shadowTex), L: makeFoot(T, model, true, shadowTex) };
   scene.add(feet.R.root, feet.L.root);
   for (const [side, x] of [
     ["R", -APART],
@@ -298,8 +338,9 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
       const f = feet[side];
       f.lift += (target[side].lift - f.lift) * k;
       f.toes += (target[side].toes - f.toes) * k;
-      f.pivot.position.y = f.lift * LIFT;
-      f.pivot.rotation.x = -f.toes * TOES;
+      f.flex.value = f.toes * TOES;
+      // Bent up at the ankle, the heel would dip into the floor: raise the foot just enough to keep it on top.
+      f.pivot.position.y = f.lift * LIFT + heelSink(f.flex.value) * SCALE;
       f.shadow.material.opacity = 0.55 * (1 - 0.6 * f.lift);
       f.shadow.scale.setScalar(1 + 0.25 * f.lift);
       // The strike: a gold ring spreads from the sole (or the heel), and the ghungroo shiver.
@@ -489,17 +530,6 @@ export default function FeetStage({
           g.deleteAttribute("uv");
           g = utils.mergeVertices(g);
           g.computeVertexNormals();
-          // Alta: red on the edge of the sole and on the toes, blending into the skin.
-          const skin = new T.Color(SKIN);
-          const alta = new T.Color(ALTA);
-          const pos = g.getAttribute("position");
-          const colors = new Float32Array(pos.count * 3);
-          const c = new T.Color();
-          for (let i = 0; i < pos.count; i++) {
-            const red = Math.max(clamp01((0.45 - pos.getY(i)) / 0.25), clamp01((pos.getZ(i) - 2.45) / 0.35));
-            c.copy(skin).lerp(alta, red).toArray(colors, i * 3);
-          }
-          g.setAttribute("color", new T.BufferAttribute(colors, 3));
           m.geometry = g;
         });
         if (cancelled || !box.current) return;
