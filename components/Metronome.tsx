@@ -7,7 +7,7 @@ import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { plainText } from "@/lib/content/plain";
 import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
-import { THEKAS, ThekaPlayer, loadTheka, thekaBpm, thekaVoiceAt } from "./theka";
+import { THEKAS, ThekaPlayer, loadSollu, loadTheka, solluRecital, thekaBpm, thekaRecitals, thekaVoiceAt, voiceAt, type Anga, type Recital } from "./theka";
 import HandGesture from "./HandGesture";
 import FeetStage, { FootChart, beatLabel, stepsOf } from "./FeetStage";
 import HandStage from "./HandStage";
@@ -226,7 +226,7 @@ const simple = (n: number): Tala => ({
 
 /* ---------- Player ---------- */
 
-type Voice = "drum" | "hands" | "tatkar";
+type Voice = "drum" | "hands" | "tatkar" | "sollu";
 
 /** The sound choices for each system, in order. */
 const VOICES: Record<Drum, { value: Voice; label: string; hint: string }[]> = {
@@ -237,6 +237,7 @@ const VOICES: Record<Drum, { value: Voice; label: string; hint: string }[]> = {
   mridangam: [
     { value: "drum", label: "Mridangam", hint: "The sollu on the mridangam" },
     { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
+    { value: "sollu", label: "Sollukattu", hint: "The sollu recited, with the mridangam" },
   ],
 };
 /**
@@ -254,6 +255,9 @@ const SPEEDS = [
   { value: 2, label: "2×", hint: "Double" },
   { value: 4, label: "4×", hint: "Four times" },
 ];
+
+/** The tempo Gati is held at. */
+const GATI_BPM = 40;
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_S = 0.1;
@@ -416,8 +420,12 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [gatiIndex, setGatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Tisra"));
   const [simpleBeats, setSimpleBeats] = useState(() => clampBeats(beats ?? DEFAULT_BEATS));
 
-  const [bpm, setBpm] = useState(60);
-  const [speed, setSpeed] = useState(1);
+  const [chosenBpm, setBpm] = useState(60);
+  const [chosenSpeed, setSpeed] = useState(1);
+  /** Gati is practised at a steady 40 beats a minute, so each beat has room for its whole sollu. */
+  const fixedTempo = system === "carnatic" && family === "gati";
+  const bpm = fixedTempo ? GATI_BPM : chosenBpm;
+  const speed = fixedTempo ? 1 : chosenSpeed;
   /** What to hear: the theka or sollu on its drum, or the hand actions (clap, finger, wave). */
   const [voice, setVoice] = useState<Voice>("drum");
   const [playing, setPlaying] = useState(false);
@@ -460,9 +468,25 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : system === "odissi" ? "tabla" : null;
   // Hand claps are offered for Carnatic only: coming to Hindustani with them chosen, play the tabla.
   if (system === "hindustani" && voice === "hands") setVoice("drum");
+  // Sollukattu is Carnatic only.
+  if (system !== "carnatic" && voice === "sollu") setVoice("drum");
   const plainClick = system === "simple";
-  const live = useRef({ tala, bpm, speed, voice, drum, plainClick, system });
-  live.current = { tala, bpm, speed, voice, drum, plainClick, system };
+  /** The Carnatic tala's sollukattu, recited (Chapu, Suladi and Gati). */
+  const sollu: Recital[] | null =
+    system !== "carnatic"
+      ? null
+      : family === "chapu" && chapuIndex !== null
+        ? solluRecital(["Laghu"], JATIS[chapuIndex].name)
+        : family === "suladi" && jatiIndex !== null && suladiIndex !== null
+          ? solluRecital([...SULADI[suladiIndex].angas].map((a) => ANGA[a as keyof typeof ANGA].name as Anga), JATIS[jatiIndex].name)
+          : family === "gati" && gatiIndex !== null
+            ? solluRecital(["Laghu"], JATIS[gatiIndex].name)
+            : null;
+  /** In Gati the whole sollu is recited inside every beat, one syllable to each part of the beat. */
+  const gatiParts = system === "carnatic" && family === "gati" && gatiIndex !== null ? JATIS[gatiIndex].count : 0;
+  const solluOn = system === "carnatic" && voice === "sollu" && sollu !== null;
+  const live = useRef({ tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts });
+  live.current = { tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts };
 
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -560,27 +584,41 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     const hindustani = live.current.system === "hindustani";
     if (hindustani && live.current.voice === "tatkar" && live.current.tala) await loadTheka(ctx, live.current.tala.name);
     if (hindustani) for (const name of Object.keys(THEKAS)) void loadTheka(ctx, name);
+    // Sollukattu: the five recited jatis, which every Chapu and Suladi sollu is made from.
+    if (live.current.system === "carnatic") {
+      if (live.current.voice === "sollu") await loadSollu(ctx);
+      else void loadSollu(ctx);
+    }
     theka.current?.stop();
     theka.current = new ThekaPlayer(ctx);
     next.current = { time: ctx.currentTime + 0.05, beat: 0, cycle: 1 };
     queue.current = [];
 
     const schedule = () => {
-      const { tala, bpm, speed, voice, drum, plainClick, system } = live.current;
+      const { tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts } = live.current;
       if (!tala) return;
       const total = tala.hands.length;
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
         const b = next.current.beat % total;
         const beatS = 60 / (bpm * speed);
-        const tatkar = system === "hindustani" && voice === "tatkar" && !plainClick && Boolean(THEKAS[tala.name]);
-        if (!tatkar) theka.current?.stop();
-        // Tatkar: the recited theka (the voice recording) plays alongside the tabla, not instead of it.
-        if (tatkar) theka.current?.beat(tala.name, b, next.current.time, beatS);
+        // Tatkar: the recited theka (the voice recording) plays alongside the tabla, not instead of it;
+        // Sollukattu likewise recites the sollu over the mridangam.
+        const recital = plainClick
+          ? null
+          : system === "hindustani" && voice === "tatkar"
+            ? thekaRecitals(tala.name)
+            : system === "carnatic" && voice === "sollu"
+              ? sollu
+              : null;
+        if (!recital) theka.current?.stop();
+        // Gati: every beat holds the whole sollu, each syllable on its own part of the beat, quickened to fit.
+        else if (gatiParts) for (let k = 0; k < gatiParts; k++) theka.current?.beat(recital, k, next.current.time + (k * beatS) / gatiParts, beatS / gatiParts, true);
+        else theka.current?.beat(recital, b, next.current.time, beatS);
         if (tala.bols[b] !== REST) {
           const bol = tala.bols[b];
           if (plainClick) click(ctx, next.current.time, b === 0 && total > 1);
           // Tatkar is danced to the theka, so it plays the tabla too.
-          else if ((voice === "drum" || voice === "tatkar") && drum && bol) playBol(ctx, drum, bol, next.current.time, beatS, b === 0);
+          else if ((voice === "drum" || voice === "tatkar" || voice === "sollu") && drum && bol) playBol(ctx, drum, bol, next.current.time, beatS, b === 0);
           else sound(ctx, next.current.time, tala.hands[b], b === 0);
         }
         queue.current.push({ time: next.current.time, beat: b, cycle: next.current.cycle });
@@ -883,11 +921,11 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               <span>
                 Tempo <strong>{bpm}</strong> beats/min
               </span>
-              <input type="range" min={30} max={plainClick ? 240 : 120} step={1} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} />
+              <input type="range" min={30} max={plainClick ? 240 : 120} step={1} value={bpm} disabled={fixedTempo} onChange={(e) => setBpm(Number(e.target.value))} />
             </label>
             <label className="metronome__field metronome__speed">
               <span>Speed</span>
-              <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+              <select value={speed} disabled={fixedTempo} onChange={(e) => setSpeed(Number(e.target.value))}>
                 {SPEEDS.map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label} · {s.hint}
@@ -897,16 +935,18 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             </label>
           </div>
 
+          {fixedTempo && <p className="metronome__status">Gati is practised at a steady {GATI_BPM} beats a minute, so every beat has room for its whole sollu.</p>}
+
           {drum && (
             <div className="metronome__voice" role="group" aria-label="Sound">
               <span>Sound</span>
               {(system === "odissi" ? (saptaOdissi ? ODISSI_VOICES.filter((v) => v.value === "hands") : ODISSI_VOICES) : VOICES[drum]).map((v) => {
-                const soon = v.value === "tatkar" && !THEKAS[tala.name];
+                const soon = (v.value === "tatkar" && !THEKAS[tala.name]) || (v.value === "sollu" && !sollu);
                 return (
                   <button
                     key={v.value}
                     type="button"
-                    aria-pressed={(saptaOdissi ? "hands" : voice === "tatkar" && !tatkarOn(tala) ? "drum" : voice) === v.value}
+                    aria-pressed={(saptaOdissi ? "hands" : (voice === "tatkar" && !tatkarOn(tala)) || (voice === "sollu" && !solluOn) ? "drum" : voice) === v.value}
                     disabled={soon}
                     onClick={() => {
                       // Tatkar starts at the tempo the theka was recorded at, where it sounds most natural.
@@ -914,13 +954,14 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                       if (natural) setBpm(Math.min(120, Math.max(30, Math.round(natural / speed))));
                       setVoice(v.value);
                     }}
-                    title={soon ? `Tatkar for ${tala.name} is coming soon` : v.hint}
+                    title={soon ? `${v.label} for ${v.value === "sollu" ? "Gati" : tala.name} is coming soon` : v.hint}
                   >
                     {v.label}
                   </button>
                 );
               })}
               {tatkarOn(tala) && !thekaVoiceAt(tala.name, 60 / (bpm * speed)) && <span className="metronome__voice-note">Too fast to recite: only the tabla plays.</span>}
+              {solluOn && !gatiParts && !voiceAt(sollu, 60 / (bpm * speed)) && <span className="metronome__voice-note">Too fast to recite: only the mridangam plays.</span>}
             </div>
           )}
 

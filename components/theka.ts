@@ -1,5 +1,6 @@
 /**
- * The theka recited aloud (Navaras's own recordings), played under Tatkar along with the tabla.
+ * The theka recited aloud (Navaras's own recordings), played under Tatkar along with the tabla; and
+ * the Carnatic sollukattu, recited under the mridangam.
  * Each file holds one cycle. The voice is never simply played faster, which would raise its pitch:
  * each beat's syllable starts on its beat at natural speed, and when the beat is shorter than the
  * syllable, the syllable is shortened in time with its pitch kept (WSOLA, below) to fit the beat.
@@ -52,14 +53,58 @@ export const THEKAS: Record<string, Theka[]> = {
   ],
 };
 
-/** The recording nearest in tempo to a beat of `beatS` seconds. */
-const nearest = (list: Theka[], beatS: number) => list.reduce((a, b) => (Math.abs(Math.log(b.beat / beatS)) < Math.abs(Math.log(a.beat / beatS)) ? b : a));
+/**
+ * The Carnatic jatis recited (Navaras's own recordings), one syllable a beat: ta ki ṭa,
+ * ta ka dhi mi, ta ka ta ki ṭa, ta ki ṭa ta ka dhi mi, ta ka dhi mi ta ka ta ki ṭa.
+ */
+const JATI_SOLLU: Record<string, Theka> = {
+  Tisra: { src: "/sounds/sollu/tisra.m4a", beat: 0.953, onsets: [1.254, 2.215, 3.16] },
+  Chaturasra: { src: "/sounds/sollu/chaturasra.m4a", beat: 0.823, onsets: [0.966, 1.815, 2.584, 3.434] },
+  Khanda: { src: "/sounds/sollu/khanda.m4a", beat: 0.883, onsets: [0.51, 1.37, 2.276, 3.155, 4.044] },
+  Misra: { src: "/sounds/sollu/misra.m4a", beat: 0.86, onsets: [0.288, 1.17, 2.07, 2.96, 3.77, 4.605, 5.44] },
+  Sankirna: { src: "/sounds/sollu/sankirna.m4a", beat: 0.856, onsets: [0.834, 1.67, 2.43, 3.258, 4.2, 5.035, 5.912, 6.86, 7.684] },
+};
+
+/** One beat's syllable: its recording, where it starts, and where the recording's next syllable starts (null: the file's end). */
+type Cut = { src: string; at: number; next: number | null };
+/** A cycle recited, one syllable to each beat, with the beat length it was recited at. */
+export type Recital = { beat: number; cuts: Cut[] };
+
+const cutsOf = (t: Theka, count = t.onsets.length): Cut[] => t.onsets.slice(0, count).map((at, i) => ({ src: t.src, at, next: t.onsets[i + 1] ?? null }));
+const RECITALS: Record<string, Recital[]> = Object.fromEntries(Object.entries(THEKAS).map(([tala, list]) => [tala, list.map((t) => ({ beat: t.beat, cuts: cutsOf(t) }))]));
+
+/** A Hindustani tala's recited thekas, if it has any. */
+export const thekaRecitals = (tala: string): Recital[] | null => RECITALS[tala] ?? null;
+
+export type Anga = "Laghu" | "Druta" | "Anudruta";
+const solluMade = new Map<string, Recital[]>();
+/**
+ * A Carnatic tala's sollukattu, recited: each Laghu is its jati's recording, a Druta is the first two
+ * syllables of Chaturasra (ta ka) and an Anudruta its first (ta). A Chapu tala is its jati recited once.
+ * The same tala always gets the same object, so the player knows it is still the same recital.
+ */
+export function solluRecital(angas: Anga[], jati: string): Recital[] | null {
+  const key = `${angas.join(" ")}|${jati}`;
+  const own = JATI_SOLLU[jati];
+  const four = JATI_SOLLU.Chaturasra;
+  if (!own) return null;
+  let made = solluMade.get(key);
+  if (!made) {
+    const cuts = angas.flatMap((a) => (a === "Laghu" ? cutsOf(own) : cutsOf(four, a === "Druta" ? 2 : 1)));
+    const beats = angas.map((a) => (a === "Laghu" ? own.beat : four.beat));
+    solluMade.set(key, (made = [{ beat: beats.reduce((x, y) => x + y, 0) / beats.length, cuts }]));
+  }
+  return made;
+}
+
+/** The recital nearest in tempo to a beat of `beatS` seconds. */
+const nearest = (list: Recital[], beatS: number) => list.reduce((a, b) => (Math.abs(Math.log(b.beat / beatS)) < Math.abs(Math.log(a.beat / beatS)) ? b : a));
+
+/** Whether a recital plays at a beat of `beatS` seconds, or it is too fast and only the drum plays. */
+export const voiceAt = (list: Recital[] | null, beatS: number) => Boolean(list) && beatS >= FASTEST_BEAT && nearest(list!, beatS).beat / beatS <= MOST_SQUEEZE;
 
 /** Whether the recited theka plays at a beat of `beatS` seconds, or it is too fast and only the tabla plays. */
-export const thekaVoiceAt = (tala: string, beatS: number) => {
-  const list = THEKAS[tala];
-  return Boolean(list) && beatS >= FASTEST_BEAT && nearest(list, beatS).beat / beatS <= MOST_SQUEEZE;
-};
+export const thekaVoiceAt = (tala: string, beatS: number) => voiceAt(thekaRecitals(tala), beatS);
 
 /** The tempo a tala's slowest recording was played at, rounded to whole beats a minute. */
 export const thekaBpm = (tala: string) => {
@@ -72,24 +117,29 @@ const buffers = new WeakMap<AudioContext, Map<string, Promise<AudioBuffer | null
 const ready = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
 
 /** Loads a tala's recordings once per audio context; a file that fails to load is skipped. */
-export async function loadTheka(ctx: AudioContext, tala: string): Promise<void> {
+export const loadTheka = (ctx: AudioContext, tala: string) => loadFiles(ctx, (THEKAS[tala] ?? []).map((t) => t.src));
+
+/** Loads the five recited jatis, which every Carnatic sollukattu is made from. */
+export const loadSollu = (ctx: AudioContext) => loadFiles(ctx, Object.values(JATI_SOLLU).map((t) => t.src));
+
+async function loadFiles(ctx: AudioContext, srcs: string[]): Promise<void> {
   let cache = buffers.get(ctx);
   if (!cache) buffers.set(ctx, (cache = new Map()));
   await Promise.all(
-    (THEKAS[tala] ?? []).map((t) => {
-      let job = cache.get(t.src);
+    srcs.map((src) => {
+      let job = cache.get(src);
       if (!job) {
-        job = fetch(t.src)
+        job = fetch(src)
           .then(async (res) => (res.ok ? ctx.decodeAudioData(await res.arrayBuffer()) : null))
           .catch(() => null)
           .then((buffer) => {
             if (buffer) {
               if (!ready.has(ctx)) ready.set(ctx, new Map());
-              ready.get(ctx)!.set(t.src, buffer);
+              ready.get(ctx)!.set(src, buffer);
             }
             return buffer;
           });
-        cache.set(t.src, job);
+        cache.set(src, job);
       }
       return job;
     }),
@@ -164,16 +214,16 @@ function soundEnd(buffer: AudioBuffer, from: number, to: number) {
   return Math.min(to, from + (last + 1) * 0.01 + 0.04);
 }
 
-/** Where each syllable's sound ends, found once per recording and beat. */
-const ends = new WeakMap<AudioBuffer, number[]>();
+/** Where each syllable's sound ends, found once per recording and syllable. */
+const ends = new WeakMap<AudioBuffer, Map<number, number>>();
 
 /** Shortened syllables, made once for each recording, beat and amount. */
 const squeezed = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
 
-/** Plays a tala's recited theka in step with the metronome, a syllable on each beat. */
+/** Plays a recited theka or sollukattu in step with the metronome, a syllable on each beat. */
 export class ThekaPlayer {
   /** The recording for the cycle now playing, picked at its sam (null when too fast to recite). */
-  private cycle: Theka | null = null;
+  private cycle: Recital | null = null;
   /** Whether that choice has been made yet: it is made at sam, or on the next beat when Tatkar is picked part-way through a cycle. */
   private decided = false;
   private playing = new Set<{ source: AudioBufferSourceNode; gain: GainNode }>();
@@ -182,37 +232,37 @@ export class ThekaPlayer {
 
   /**
    * Called for every beat as it is scheduled, `time` being when the beat falls. Plays that beat's
-   * syllable at its natural speed. Returns false when no recording is ready.
+   * syllable at its natural speed. Returns false when no recording is ready. `quick` (Gati, where a
+   * syllable gets only part of a beat) always recites, shortening each syllable as much as it needs.
    */
-  beat(tala: string, beatIndex: number, time: number, beatS: number): boolean {
-    const list = THEKAS[tala];
-    if (!list) return false;
-    // Decided at each sam, so the voice never drops out part-way through a cycle; and on the first
-    // beat after Tatkar is picked, so it joins from that beat's syllable rather than waiting for sam.
-    if (beatIndex === 0 || !this.decided) {
-      this.cycle = thekaVoiceAt(tala, beatS) ? nearest(list, beatS) : null;
+  beat(list: Recital[], beatIndex: number, time: number, beatS: number, quick = false): boolean {
+    // Decided at each sam, so the voice never drops out part-way through a cycle; on the first beat
+    // after the voice is picked, so it joins from that beat's syllable rather than waiting for sam;
+    // and on the next beat when the tala changes.
+    if (beatIndex === 0 || !this.decided || (this.cycle && !list.includes(this.cycle))) {
+      this.cycle = quick || voiceAt(list, beatS) ? nearest(list, beatS) : null;
       this.decided = true;
     }
-    const theka = this.cycle;
-    const buffer = theka && ready.get(this.ctx)?.get(theka.src);
-    if (!theka || !buffer || !list.includes(theka)) return false;
-    const onset = theka.onsets[beatIndex];
-    if (onset === undefined) return false;
+    const recital = this.cycle;
+    const cut = recital?.cuts[beatIndex];
+    const buffer = cut && ready.get(this.ctx)?.get(cut.src);
+    if (!recital || !cut || !buffer || !list.includes(recital)) return false;
     // From just before this syllable to just before the next one (the last runs to the end of the file).
-    const from = onset - PRE;
-    const to = Math.min(buffer.duration, (theka.onsets[beatIndex + 1] ?? buffer.duration + PRE) - PRE);
+    const from = cut.at - PRE;
+    const to = Math.min(buffer.duration, (cut.next ?? buffer.duration + PRE) - PRE);
     // A syllable whose sound runs past the beat is shortened to fit it, keeping its pitch (in steps of
     // 5%, so each shortened syllable is made once). The silence after the sound is left out first.
     let known = ends.get(buffer);
-    if (!known) ends.set(buffer, (known = []));
-    const sounding = (known[beatIndex] ??= soundEnd(buffer, from, to)) - from;
+    if (!known) ends.set(buffer, (known = new Map()));
+    if (!known.has(cut.at)) known.set(cut.at, soundEnd(buffer, from, to));
+    const sounding = known.get(cut.at)! - from;
     const ratio = sounding > beatS * 1.02 ? Math.min(MAX_SQUEEZE, Math.ceil((sounding / beatS) * 20) / 20) : 1;
     let clip = buffer;
     let offset = from;
     if (ratio > 1) {
       let cache = squeezed.get(this.ctx);
       if (!cache) squeezed.set(this.ctx, (cache = new Map()));
-      const key = `${theka.src}|${beatIndex}|${ratio}`;
+      const key = `${cut.src}|${cut.at}|${ratio}`;
       let made = cache.get(key);
       if (!made) {
         const rate = buffer.sampleRate;
