@@ -6675,6 +6675,9 @@ button.metronome__hand[data-active] {
 .metronome__foot[data-heel] svg {
   color: var(--rose);
 }
+.metronome__foot[data-pause] svg {
+  color: var(--muted);
+}
 .feet-stage .hand-stage__still svg {
   width: 72px;
   height: auto;

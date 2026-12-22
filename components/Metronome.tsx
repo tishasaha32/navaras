@@ -9,7 +9,7 @@ import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
 import { THEKAS, ThekaPlayer, loadTheka, thekaBpm } from "./theka";
 import HandGesture from "./HandGesture";
-import FeetStage, { FootChart, stepsOf } from "./FeetStage";
+import FeetStage, { FootChart, stepLabel, stepsOf } from "./FeetStage";
 import HandStage from "./HandStage";
 
 /** Systems whose talas are written below; the rest show "coming soon" until theirs are added. */
@@ -69,12 +69,15 @@ const HINDUSTANI: Tala[] = [
 /**
  * Kathak tatkar: which foot strikes on each beat, for the Hindustani talas whose footwork has been
  * added so far. R and L are the right and left foot striking flat; r and l are a tap of that foot's
- * heel only. Tatkar plays the recorded theka for every tala that has one; talas without footwork
+ * heel only; - is a pause, both feet still. Tatkar plays the recorded theka for every tala that has one; talas without footwork
  * yet keep showing the hands.
  */
 export const TATKAR: Record<string, string> = {
   Dadra: "RLRRLR",
+  Rupak: "RLRRLLR",
   Kaharva: "RLRLLRLR",
+  // Beats 2 and 7 are pauses.
+  Jhaptaal: "R-RLRL-LRL",
   // Every fourth beat (4, 8, 12, 16) is a heel tap.
   Teentaal: "RLRlLRLrRLRlLRLr",
 };
@@ -797,7 +800,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                   {sec.beats.map((b) => (
                     <div key={b} className="metronome__beat" data-kind={kindOf(tala, b)} data-active={b === beat || undefined} data-sam={b === 0 || undefined}>
                       <span className="metronome__num">{b + 1}</span>
-                      <span className="metronome__label">{footwork ? `${footwork[b].foot}${footwork[b].heel ? " heel" : ""}` : tala.hands[b]}</span>
+                      <span className="metronome__label">{footwork ? stepLabel(footwork[b]) : tala.hands[b]}</span>
                     </div>
                   ))}
                 </div>

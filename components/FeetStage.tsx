@@ -13,12 +13,16 @@ type Obj3 = import("three").Object3D;
 const MODEL = "/models/feet/right.obj";
 
 /** One beat of tatkar: which foot, and whether it is a heel tap rather than a flat strike. */
-export type Step = { foot: "R" | "L"; heel: boolean };
+export type Step = { foot: "R" | "L" | null; heel: boolean };
 
-/** R and L are a flat strike of the right or left foot; r and l a tap of that foot's heel. */
-export const stepsOf = (footwork: string): Step[] => [...footwork].map((c) => ({ foot: c.toUpperCase() === "R" ? "R" : "L", heel: c === c.toLowerCase() }));
+/** R and L are a flat strike of the right or left foot; r and l a tap of that foot's heel; - a pause. */
+export const stepsOf = (footwork: string): Step[] =>
+  [...footwork].map((c) => (c === "-" ? { foot: null, heel: false } : { foot: c.toUpperCase() === "R" ? "R" : "L", heel: c === c.toLowerCase() }));
 
-const footName = (s: Step) => (s.foot === "R" ? "Right" : "Left");
+const footName = (s: Step) => (s.foot === "R" ? "Right" : s.foot === "L" ? "Left" : "Pause");
+
+/** A step in a few letters: "R", "L heel", "Pause". */
+export const stepLabel = (s: Step) => (s.foot ? `${s.foot}${s.heel ? " heel" : ""}` : "Pause");
 
 /* ---------- Model ---------- */
 
@@ -295,6 +299,7 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
     const target = { R: { lift: 0, toes: 0 }, L: { lift: 0, toes: 0 } };
     /** Sets a foot's pose for a step `u` of the way to landing (0 to 1), or `after` beats after it landed. */
     const pose = (st: Step, u: number, after: number) => {
+      if (!st.foot) return;
       const f = target[st.foot];
       if (!st.heel) f.lift = Math.max(f.lift, raise(u));
       else {
@@ -308,8 +313,10 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
       if (s.beat !== lastBeat) {
         lastBeat = s.beat;
         const st = s.steps[s.beat];
-        feet[st.foot].struckAt = s.beatAt;
-        feet[st.foot].struckHeel = st.heel;
+        if (st.foot) {
+          feet[st.foot].struckAt = s.beatAt;
+          feet[st.foot].struckHeel = st.heel;
+        }
       }
       const t = (now - s.beatAt) / 1000 / s.beatSeconds;
       const next = s.steps[(s.beat + 1) % n];
@@ -327,8 +334,10 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
         pose(st, u, u >= 1 ? ((p - 0.7) * period) / 0.9 : -1);
         if (p >= 0.7 && loop !== lastLoop) {
           lastLoop = loop;
-          feet[st.foot].struckAt = now;
-          feet[st.foot].struckHeel = st.heel;
+          if (st.foot) {
+            feet[st.foot].struckAt = now;
+            feet[st.foot].struckHeel = st.heel;
+          }
         }
       }
     }
@@ -395,6 +404,7 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
 
 function howTo(step: Step | undefined, isSam: boolean) {
   if (!step) return { title: "", text: "" };
+  if (!step.foot) return { title: "Pause", text: `${isSam ? "Sam, the first beat. " : ""}A silent beat: both feet stay flat on the floor. Count it to yourself and keep the tala going.` };
   const foot = footName(step).toLowerCase();
   return step.heel
     ? {
@@ -409,6 +419,13 @@ function howTo(step: Step | undefined, isSam: boolean) {
 
 /** A footprint, all of it for a flat strike or just the heel for a heel tap; the left one mirrored. */
 export function FootPrint({ step }: { step: Step }) {
+  // A pause: a rest mark, no foot.
+  if (!step.foot)
+    return (
+      <svg viewBox="0 0 40 64" width="26" height="42" aria-hidden="true">
+        <path d="M10 32h20" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+    );
   const mirror = step.foot === "L";
   return (
     <svg viewBox="0 0 40 64" width="26" height="42" aria-hidden="true" style={mirror ? { transform: "scaleX(-1)" } : undefined}>
@@ -429,7 +446,7 @@ export function FootPrint({ step }: { step: Step }) {
 export function FootChart({ steps, groups, marks, bols, beat, selected, onSelect }: { steps: Step[]; groups: number[]; marks: string[]; bols: string[]; beat: number; selected: number | null; onSelect: (b: number) => void }) {
   let at = 0;
   return (
-    <div className="metronome__hands" role="img" aria-label={`The footwork: ${steps.map((s) => `${footName(s)}${s.heel ? " heel" : ""}`).join(", ")}`}>
+    <div className="metronome__hands" role="img" aria-label={`The footwork: ${steps.map((s) => (s.foot ? `${footName(s)}${s.heel ? " heel" : ""}` : "pause")).join(", ")}`}>
       {groups.map((size, g) => {
         const start = at;
         at += size;
@@ -455,15 +472,13 @@ export function FootChart({ steps, groups, marks, bols, beat, selected, onSelect
                     className="metronome__hand metronome__foot"
                     data-active={b === beat || undefined}
                     data-heel={st.heel || undefined}
+                    data-pause={!st.foot || undefined}
                     aria-pressed={selected === b}
-                    aria-label={`Beat ${b + 1}, ${bols[b] ?? ""}: ${footName(st)} ${st.heel ? "heel" : "foot"}. Show it in 3D`}
+                    aria-label={`Beat ${b + 1}, ${bols[b] ?? ""}: ${st.foot ? `${footName(st)} ${st.heel ? "heel" : "foot"}` : "pause"}. Show it in 3D`}
                     onClick={() => onSelect(b)}
                   >
                     <FootPrint step={st} />
-                    <span className="metronome__hand-name">
-                      {st.foot}
-                      {st.heel ? " heel" : ""}
-                    </span>
+                    <span className="metronome__hand-name">{stepLabel(st)}</span>
                     <span className="metronome__hand-num">{b + 1}</span>
                   </button>
                 );
