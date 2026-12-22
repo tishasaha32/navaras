@@ -762,6 +762,7 @@ export default function HandStage({
   beatSeconds,
   selected,
   onSelect,
+  sectionName = "Vibhag",
 }: {
   system: TalaSystem;
   hands: string[];
@@ -772,6 +773,8 @@ export default function HandStage({
   beatSeconds: number;
   selected: number;
   onSelect: (b: number) => void;
+  /** What a section is called: Vibhag in Hindustani, Bhaga in Odissi. */
+  sectionName?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -855,7 +858,7 @@ export default function HandStage({
             Beat {selected + 1} of {n}
             {system === "carnatic"
               ? mark && ` · ${mark}`
-              : ` · Vibhag ${g + 1}${mark && ` (${mark === "X" ? "sam" : mark === "0" ? "khali" : `tali ${mark}`})`}`}
+              : ` · ${sectionName} ${g + 1}${mark && ` (${mark === "X" ? "sam" : mark === "0" ? "khali" : `tali ${mark}`})`}`}
           </span>
           <h3 className="hand-stage__title">{how.title}</h3>
           <p className="hand-stage__text">{how.text}</p>

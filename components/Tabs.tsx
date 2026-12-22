@@ -29,7 +29,20 @@ export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; con
 
   return (
     <div className="tabs">
-      <div className="tabs__list" role="tablist" onKeyDown={onKeyDown}>
+      <div
+        className="tabs__list"
+        role="tablist"
+        onKeyDown={onKeyDown}
+        // A mouse wheel turns the row sideways when it has more tabs than fit.
+        onWheel={(e) => {
+          const list = e.currentTarget;
+          if (list.scrollWidth <= list.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+          // At either end, the page scrolls as usual.
+          const atEnd = e.deltaY > 0 ? list.scrollLeft + list.clientWidth >= list.scrollWidth - 1 : list.scrollLeft <= 0;
+          if (atEnd) return;
+          list.scrollLeft += e.deltaY;
+        }}
+      >
         {tabs.map((t, i) => (
           <button
             key={i}
