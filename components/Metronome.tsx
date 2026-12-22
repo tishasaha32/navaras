@@ -153,6 +153,20 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
   };
 }
 
+/**
+ * Gati: the Laghu of the chosen jati (Eka tala: a clap, then finger counts), with every beat
+ * divided by the gati. Chaturasra jati, Tisra gati is four beats of ta ki ṭa.
+ */
+function gati(jatiIndex: number, gatiIndex: number): Tala {
+  const eka = suladi(SULADI.findIndex((t) => t.name === "Eka"), jatiIndex);
+  const g = JATIS[gatiIndex];
+  return {
+    ...eka,
+    name: `${JATIS[jatiIndex].name} jati, ${g.name} gati`,
+    bols: eka.bols.map(() => g.sollu.replace(/ /g, "")),
+  };
+}
+
 /* ---------- Odissi ---------- */
 
 /**
@@ -244,8 +258,8 @@ const SPEEDS = [
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_S = 0.1;
 
-/** Carnatic: Chapu or Suladi. Odissi: its traditional talas, or the Sapta talas (kept as "suladi"). */
-type Family = "chapu" | "suladi" | "traditional";
+/** Carnatic: Chapu, Suladi or Gati. Odissi: its traditional talas, or the Sapta talas (kept as "suladi"). */
+type Family = "chapu" | "suladi" | "gati" | "traditional";
 
 /** How a beat looks in the cycle: its hand action, or a rest. */
 const kindOf = (tala: Tala, b: number) =>
@@ -399,6 +413,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [chapuIndex, setChapuIndex] = useState<number | null>(null);
   const [jatiIndex, setJatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Chaturasra"));
   const [suladiIndex, setSuladiIndex] = useState<number | null>(() => SULADI.findIndex((t) => t.name === "Triputa"));
+  const [gatiIndex, setGatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Tisra"));
   const [simpleBeats, setSimpleBeats] = useState(() => clampBeats(beats ?? DEFAULT_BEATS));
 
   const [bpm, setBpm] = useState(60);
@@ -421,6 +436,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         ? CHAPU[chapuIndex]
         : system === "carnatic" && family === "suladi" && jatiIndex !== null && suladiIndex !== null
           ? suladi(suladiIndex, jatiIndex)
+          : system === "carnatic" && family === "gati" && jatiIndex !== null && gatiIndex !== null
+            ? gati(jatiIndex, gatiIndex)
           : system === "odissi" && family === "traditional" && odissiIndex !== null
             ? ODISSI[odissiIndex]
             : system === "odissi" && family === "suladi" && jatiIndex !== null && suladiIndex !== null
@@ -695,6 +712,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             options={[
               { value: "chapu", label: "Chapu tala" },
               { value: "suladi", label: "Suladi Sapta tala" },
+              { value: "gati", label: "Gati" },
             ]}
           />
         )}
@@ -716,10 +734,17 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           </>
         )}
 
+        {system === "carnatic" && family === "gati" && (
+          <>
+            <Choice label="Jati" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `${j.count} beats` }))} />
+            <Choice label="Gati" value={gatiIndex} onChange={setGatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `${j.count} in each beat` }))} />
+          </>
+        )}
+
         {system === "odissi" && (
           <Choice<Family>
             label="Tala family"
-            value={family === "chapu" ? null : family}
+            value={family === "chapu" || family === "gati" ? null : family}
             onChange={setFamily}
             options={[
               { value: "traditional", label: "Traditional tala" },
@@ -755,7 +780,11 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         </p>
       ) : !tala ? (
         <p className="metronome__status">
-          {(system === "carnatic" || system === "odissi") && family === "suladi" ? "Choose a Jati and a Tala to start." : "Choose a tala above to start the metronome."}
+          {(system === "carnatic" || system === "odissi") && family === "suladi"
+            ? "Choose a Jati and a Tala to start."
+            : system === "carnatic" && family === "gati"
+              ? "Choose a Jati and a Gati to start."
+              : "Choose a tala above to start the metronome."}
         </p>
       ) : (
         <>
@@ -773,7 +802,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                 {sections.map((sec, g) => (
                   <Fragment key={g}>
                     {/* A vibhag never breaks across lines; its bar stays at its end. */}
-                    <span className="metronome__vibhag">
+                    <span className="metronome__vibhag" data-wrap={(system === "carnatic" && family === "gati") || undefined}>
                       {sec.beats.map((b, i) => (
                         <Fragment key={b}>
                           {i > 0 && " "}
