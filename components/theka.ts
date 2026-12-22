@@ -1,7 +1,9 @@
 /**
- * Recorded tabla thekas, played under Tatkar. Each file holds one cycle, cut so its sam falls
- * LEAD seconds in, then a short ring-out. A tala can have recordings at several tempos; the one
- * nearest the metronome's beat is used, sped up or slowed to fit, so the pitch moves least.
+ * The theka recited aloud (Navaras's own recordings), played under Tatkar along with the tabla.
+ * Each file holds one cycle, cut so its sam falls LEAD seconds in. The Teentaal ones are cut just
+ * before the next cycle's dha, so the recitation never runs into the metronome's sam. A tala can
+ * have recordings at several tempos; the one nearest the metronome's beat is used, sped up or
+ * slowed to fit, so the pitch moves least.
  */
 type Theka = {
   src: string;
@@ -13,8 +15,8 @@ type Theka = {
 
 const LEAD = 0.05;
 /**
- * Each recording ends with the next cycle's sam stroke, so the old cycle fades out over this long
- * just before the new one's sam: only one dha is heard there.
+ * The old cycle fades out over this long just before the new one's sam, in case its recording runs
+ * on into the next cycle: only one dha is heard there.
  */
 const FADE = 0.05;
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 /**
  * Kathak tatkar in 3D: two feet with ghungroo, striking the floor on each beat as the footwork says.
  * The feet are the CC0 "Human foot 3D model" from OpenGameArt (public/models/feet), mirrored for the
- * left. Seen from the front like a practice mirror: the right foot is on the right.
+ * left. Seen from the front, facing the dancer: their right foot is on the viewer's left.
  */
 
 type Three = typeof import("three");
@@ -23,48 +23,51 @@ const footName = (s: Step) => (s.foot === "R" ? "Right" : "Left");
 
 /* ---------- Model ---------- */
 
-// In the model the toes point along +z with the sole on y = 0 (it is about 8 units long). The leg rises
-// at about (0.2, -3.1); the ball of the foot, where a heel tap pivots, is at about z = 1.6.
+// The model is a right foot: toes along +z, sole on y = 0, big toe towards +x (it is about 8 units long).
+// The leg rises at about (0.2, -3.1); the back of the heel, where a heel tap pivots, is at z = -4.4.
 const SCALE = 0.2;
 const LEG_X = 0.2;
 const LEG_Z = -3.1;
-const BALL_Z = (1.6 - LEG_Z) * SCALE;
-/** How far apart the feet stand, and how much their toes turn out. */
+const HEEL_Z = (-4.4 - LEG_Z) * SCALE;
+/** How far apart the feet stand, and how much their toes turn out. The dancer faces +z, so their right is -x. */
 const APART = 0.5;
 const TURN_OUT = 0.12;
-/** A flat strike lifts the foot this high; a heel tap raises the heel by this angle. */
+/** A flat strike lifts the foot this high. In a heel tap the foot lifts less, toes up by TOES, and lands on the heel. */
 const LIFT = 0.2;
-const HEEL = 0.34;
+const HEEL_LIFT = 0.45;
+const TOES = 0.62;
+/** Alta, the red dye on the soles and toes. */
+const ALTA = "#b3121f";
 
 const SKIN = "#b87a52";
 const GOLD = "#d4a02f";
 
 type Foot = {
   root: import("three").Group;
-  /** Turns about the ball of the foot, to raise the heel. */
+  /** Lifts the foot, and turns it about the back of the heel to raise the toes. */
   pivot: import("three").Group;
   bells: import("three").Group;
   ring: import("three").Mesh<import("three").RingGeometry, import("three").MeshBasicMaterial>;
   heelRing: import("three").Mesh<import("three").RingGeometry, import("three").MeshBasicMaterial>;
   shadow: import("three").Mesh<import("three").PlaneGeometry, import("three").MeshBasicMaterial>;
   lift: number;
-  heel: number;
+  toes: number;
   struckAt: number;
   struckHeel: boolean;
 };
 
-function makeFoot(T: Three, model: Obj3, mirror: boolean, skin: import("three").Material, shadowTex: import("three").Texture): Foot {
+function makeFoot(T: Three, model: Obj3, left: boolean, skin: import("three").Material, shadowTex: import("three").Texture): Foot {
   const root = new T.Group();
-  root.position.x = mirror ? -APART : APART;
-  root.rotation.y = mirror ? -TURN_OUT : TURN_OUT;
-  if (mirror) root.scale.x = -1;
+  root.position.x = left ? APART : -APART;
+  root.rotation.y = left ? TURN_OUT : -TURN_OUT;
+  if (left) root.scale.x = -1;
 
-  // Pivot at the ball of the foot; the foot hangs inside it with its leg at the root's origin.
+  // Pivot at the back of the heel; the foot hangs inside it with its leg at the root's origin.
   const pivot = new T.Group();
-  pivot.position.z = BALL_Z;
+  pivot.position.z = HEEL_Z;
   root.add(pivot);
   const inner = new T.Group();
-  inner.position.z = -BALL_Z;
+  inner.position.z = -HEEL_Z;
   pivot.add(inner);
   const foot = model.clone();
   foot.scale.setScalar(SCALE);
@@ -75,23 +78,18 @@ function makeFoot(T: Three, model: Obj3, mirror: boolean, skin: import("three").
   });
   inner.add(foot);
 
-  // The hem of a churidar over the top of the leg, and three rows of ghungroo round the ankle on a red cord.
-  const hem = new T.Mesh(new T.CylinderGeometry(0.235, 0.275, 0.36, 28), new T.MeshStandardMaterial({ color: "#6d1f33", roughness: 0.85 }));
-  hem.position.y = 1.05;
+  // The hem of a churidar over the top of the leg, and ghungroo: rows of bells sewn close on a dark pad round the ankle.
+  const hem = new T.Mesh(new T.CylinderGeometry(0.24, 0.28, 0.3, 28), new T.MeshStandardMaterial({ color: "#6d1f33", roughness: 0.85 }));
+  hem.position.y = 1.1;
   inner.add(hem);
   const bells = new T.Group();
-  bells.position.y = 0.6;
+  bells.position.y = 0.72;
   inner.add(bells);
-  const cord = new T.Mesh(new T.TorusGeometry(0.205, 0.018, 8, 40), new T.MeshStandardMaterial({ color: "#a3262e", roughness: 0.7 }));
-  cord.rotation.x = Math.PI / 2;
-  bells.add(cord);
-  const bellGeo = new T.SphereGeometry(0.034, 12, 8);
-  const bellMat = new T.MeshStandardMaterial({ color: GOLD, metalness: 0.85, roughness: 0.25 });
-  const rows = [
-    { y: 0.05, r: 0.215, n: 22, off: 0 },
-    { y: -0.015, r: 0.225, n: 22, off: 0.5 },
-    { y: -0.08, r: 0.235, n: 24, off: 0 },
-  ];
+  const pad = new T.Mesh(new T.CylinderGeometry(0.225, 0.235, 0.5, 32, 1, true), new T.MeshStandardMaterial({ color: "#1d1a24", roughness: 0.8, side: T.DoubleSide }));
+  bells.add(pad);
+  const bellGeo = new T.SphereGeometry(0.036, 12, 8);
+  const bellMat = new T.MeshStandardMaterial({ color: GOLD, metalness: 0.85, roughness: 0.28 });
+  const rows = Array.from({ length: 6 }, (_, i) => ({ y: 0.2 - i * 0.075, r: 0.245 + i * 0.003, n: 21, off: (i % 2) * 0.5 }));
   for (const row of rows) {
     const set = new T.InstancedMesh(bellGeo, bellMat, row.n);
     const m = new T.Matrix4();
@@ -116,10 +114,10 @@ function makeFoot(T: Three, model: Obj3, mirror: boolean, skin: import("three").
   root.add(ring);
   const heelRing = new T.Mesh(new T.RingGeometry(0.2, 0.26, 40), ringMat());
   heelRing.rotation.x = -Math.PI / 2;
-  heelRing.position.set(0, 0.008, -0.05);
+  heelRing.position.set(0, 0.008, HEEL_Z + 0.13);
   root.add(heelRing);
 
-  return { root, pivot, bells, ring, heelRing, shadow, lift: 0, heel: 0, struckAt: -1e9, struckHeel: false };
+  return { root, pivot, bells, ring, heelRing, shadow, lift: 0, toes: 0, struckAt: -1e9, struckHeel: false };
 }
 
 /** A soft round shadow, drawn once. */
@@ -160,6 +158,9 @@ const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 
+/** The toes in a heel tap, `t` beats after the heel lands: still up a moment, then laid back down. */
+const toesAfter = (t: number) => (t < 0 ? 0 : t < 0.3 ? 1 : 1 - easeOut(clamp01((t - 0.3) / 0.4)));
+
 /** How far a foot is raised for its strike `t` of the way through the time before it lands (0 down, 1 at the top). */
 function raise(t: number) {
   if (t <= 0 || t >= 1) return 0;
@@ -175,7 +176,8 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
 
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(34, 1, 0.1, 50);
-  camera.position.set(2.1, 2.45, 4.25);
+  // In front of the dancer, facing them.
+  camera.position.set(0, 2.55, 4.7);
   scene.add(new T.HemisphereLight(0xfff4e6, 0x6b3a2a, 1.3));
   const key = new T.DirectionalLight(0xffffff, 2.2);
   key.position.set(2, 4, 3);
@@ -196,17 +198,17 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
   edge.position.set(0, 0.002, 0.3);
   scene.add(edge);
 
-  // Smooth the low-poly model: weld its corners and share their normals.
-  const skin = new T.MeshPhysicalMaterial({ color: SKIN, roughness: 0.5, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new T.Color("#ffc3a6"), clearcoat: 0.06, clearcoatRoughness: 0.6 });
+  // The skin's colour comes from the model's vertex colours: skin, with alta on the soles and toes.
+  const skin = new T.MeshPhysicalMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.5, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new T.Color("#ffc3a6"), clearcoat: 0.06, clearcoatRoughness: 0.6 });
   const shadowTex = shadowTexture(T);
   const feet = { R: makeFoot(T, model, false, skin, shadowTex), L: makeFoot(T, model, true, skin, shadowTex) };
   scene.add(feet.R.root, feet.L.root);
   for (const [side, x] of [
-    ["R", APART],
-    ["L", -APART],
+    ["R", -APART],
+    ["L", APART],
   ] as const) {
     const letter = floorLetter(T, side);
-    letter.position.set(x + (side === "R" ? 0.25 : -0.25), 0.006, 1.45);
+    letter.position.set(x + (side === "R" ? -0.25 : 0.25), 0.006, 1.45);
     scene.add(letter);
   }
 
@@ -250,7 +252,17 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
     last = Math.max(last, now);
     const s = live.current;
     const n = s.steps.length;
-    const target = { R: { lift: 0, heel: 0 }, L: { lift: 0, heel: 0 } };
+    const target = { R: { lift: 0, toes: 0 }, L: { lift: 0, toes: 0 } };
+    /** Sets a foot's pose for a step `u` of the way to landing (0 to 1), or `after` beats after it landed. */
+    const pose = (st: Step, u: number, after: number) => {
+      const f = target[st.foot];
+      if (!st.heel) f.lift = Math.max(f.lift, raise(u));
+      else {
+        // Heel tap: the foot lifts a little with the toes up, lands on the heel, and the toes come down after.
+        f.lift = Math.max(f.lift, raise(u) * HEEL_LIFT);
+        f.toes = Math.max(f.toes, u > 0 && u < 1 ? easeOut(clamp01(u / 0.6)) : toesAfter(after));
+      }
+    };
     if (s.playing && s.beat >= 0 && n) {
       // The foot for the next beat rises through the second half of this one and lands on the beat.
       if (s.beat !== lastBeat) {
@@ -261,9 +273,8 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
       }
       const t = (now - s.beatAt) / 1000 / s.beatSeconds;
       const next = s.steps[(s.beat + 1) % n];
-      const up = raise((t - 0.3) / 0.7);
-      if (next.heel) target[next.foot].heel = up;
-      else target[next.foot].lift = up;
+      pose(s.steps[s.beat], 1, t);
+      pose(next, (t - 0.3) / 0.7, -1);
     } else {
       lastBeat = -1;
       // Stopped: the chosen beat's strike, over and over.
@@ -272,9 +283,8 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
         const period = s.slow ? 2.4 : 1.3;
         const loop = Math.floor(now / 1000 / period);
         const p = ((now / 1000) % period) / period;
-        const up = raise((p - 0.1) / 0.6);
-        if (st.heel) target[st.foot].heel = up;
-        else target[st.foot].lift = up;
+        const u = (p - 0.1) / 0.6;
+        pose(st, u, u >= 1 ? ((p - 0.7) * period) / 0.9 : -1);
         if (p >= 0.7 && loop !== lastLoop) {
           lastLoop = loop;
           feet[st.foot].struckAt = now;
@@ -287,9 +297,9 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
     for (const side of ["R", "L"] as const) {
       const f = feet[side];
       f.lift += (target[side].lift - f.lift) * k;
-      f.heel += (target[side].heel - f.heel) * k;
+      f.toes += (target[side].toes - f.toes) * k;
       f.pivot.position.y = f.lift * LIFT;
-      f.pivot.rotation.x = f.heel * HEEL;
+      f.pivot.rotation.x = -f.toes * TOES;
       f.shadow.material.opacity = 0.55 * (1 - 0.6 * f.lift);
       f.shadow.scale.setScalar(1 + 0.25 * f.lift);
       // The strike: a gold ring spreads from the sole (or the heel), and the ghungroo shiver.
@@ -348,7 +358,7 @@ function howTo(step: Step | undefined, isSam: boolean) {
   return step.heel
     ? {
         title: `${footName(step)} heel`,
-        text: `${isSam ? "Sam, the first beat. " : ""}Keep the ball of the ${foot} foot on the floor, lift the heel and bring it down sharply: a lighter sound than a full strike.`,
+        text: `${isSam ? "Sam, the first beat. " : ""}Raise the toes and the front of the ${foot} foot and strike the floor with the heel alone, toes still up: a lighter sound than a full strike.`,
       }
     : {
         title: `${footName(step)} foot`,
@@ -479,6 +489,17 @@ export default function FeetStage({
           g.deleteAttribute("uv");
           g = utils.mergeVertices(g);
           g.computeVertexNormals();
+          // Alta: red on the edge of the sole and on the toes, blending into the skin.
+          const skin = new T.Color(SKIN);
+          const alta = new T.Color(ALTA);
+          const pos = g.getAttribute("position");
+          const colors = new Float32Array(pos.count * 3);
+          const c = new T.Color();
+          for (let i = 0; i < pos.count; i++) {
+            const red = Math.max(clamp01((0.45 - pos.getY(i)) / 0.25), clamp01((pos.getZ(i) - 2.45) / 0.35));
+            c.copy(skin).lerp(alta, red).toArray(colors, i * 3);
+          }
+          g.setAttribute("color", new T.BufferAttribute(colors, 3));
           m.geometry = g;
         });
         if (cancelled || !box.current) return;

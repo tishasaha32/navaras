@@ -163,7 +163,7 @@ const VOICES: Record<"tabla" | "mridangam", { value: Voice; label: string; hint:
   tabla: [
     { value: "drum", label: "Tabla", hint: "The theka on the tabla" },
     { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
-    { value: "tatkar", label: "Tatkar", hint: "Kathak footwork to the tabla theka" },
+    { value: "tatkar", label: "Tatkar", hint: "Kathak footwork, with the tabla and the theka recited" },
   ],
   mridangam: [
     { value: "drum", label: "Mridangam", hint: "The sollu on the mridangam" },
@@ -462,8 +462,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     await ctx.resume();
     // Recorded strokes load once; any that are missing keep the made-up sound.
     if (live.current.drum) await loadDrum(ctx, live.current.drum);
-    // Tatkar plays the recorded theka. This tala's is awaited; the rest load behind it, and until a
-    // tala's has arrived its beats play on the tabla strokes instead.
+    // Tatkar adds the recited theka over the tabla. This tala's is awaited; the rest load behind it,
+    // and until a tala's has arrived only the tabla plays.
     if (live.current.drum === "tabla" && live.current.voice === "tatkar" && live.current.tala) await loadTheka(ctx, live.current.tala.name);
     if (live.current.drum === "tabla") for (const name of Object.keys(THEKAS)) void loadTheka(ctx, name);
     theka.current?.stop();
@@ -480,9 +480,9 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         const beatS = 60 / (bpm * speed);
         const tatkar = voice === "tatkar" && !plainClick && Boolean(THEKAS[tala.name]);
         if (!tatkar) theka.current?.stop();
-        if (tatkar && theka.current?.beat(tala.name, b, next.current.time, beatS)) {
-          // The recorded theka is playing this beat.
-        } else if (tala.bols[b] !== REST) {
+        // Tatkar: the recited theka (the voice recording) plays alongside the tabla, not instead of it.
+        if (tatkar) theka.current?.beat(tala.name, b, next.current.time, beatS);
+        if (tala.bols[b] !== REST) {
           const bol = tala.bols[b];
           if (plainClick) click(ctx, next.current.time, b === 0 && total > 1);
           // Tatkar is danced to the theka, so it plays the tabla too.
