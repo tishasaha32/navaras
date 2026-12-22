@@ -4491,6 +4491,10 @@ body:has(.reader) .site-footer {
 .metronome__vibhag {
   white-space: nowrap;
 }
+/* A Gati's sollu is a long word on every beat, so its Laghu may wrap. */
+.metronome__vibhag[data-wrap] {
+  white-space: normal;
+}
 @media (max-width: 540px) {
   /* On a phone the pills stay in one row you swipe sideways, with no scrollbar. */
   .tabs__list {
