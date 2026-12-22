@@ -37,7 +37,7 @@ const LIFT = 0.2;
 const HEEL_LIFT = 0.45;
 const TOES = 0.62;
 /** Alta, the red dye on the soles and toes. */
-const ALTA = "#b3121f";
+const ALTA = "#7d0812";
 
 const SKIN = "#b87a52";
 const GOLD = "#d4a02f";
