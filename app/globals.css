@@ -6678,6 +6678,17 @@ button.metronome__hand[data-active] {
 .metronome__foot[data-pause] svg {
   color: var(--muted);
 }
+/* Several strikes in one beat: small prints two to a row, at the height of one big one. */
+.metronome__foot-run {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1px 2px;
+  max-width: 30px;
+  min-height: 42px;
+  color: var(--maroon);
+}
 .feet-stage .hand-stage__still svg {
   width: 72px;
   height: auto;

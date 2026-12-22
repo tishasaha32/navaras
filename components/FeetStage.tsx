@@ -12,17 +12,27 @@ type Obj3 = import("three").Object3D;
 
 const MODEL = "/models/feet/right.obj";
 
-/** One beat of tatkar: which foot, and whether it is a heel tap rather than a flat strike. */
+/** One strike of tatkar: which foot (none for a pause), and whether it is a heel tap rather than a flat strike. */
 export type Step = { foot: "R" | "L" | null; heel: boolean };
+/** A beat's strikes, spread evenly through the beat: one, or several (dhage is two, tirakita four). */
+export type Beat = Step[];
 
-/** R and L are a flat strike of the right or left foot; r and l a tap of that foot's heel; - a pause. */
-export const stepsOf = (footwork: string): Step[] =>
-  [...footwork].map((c) => (c === "-" ? { foot: null, heel: false } : { foot: c.toUpperCase() === "R" ? "R" : "L", heel: c === c.toLowerCase() }));
+const stepOf = (c: string): Step => (c === "-" ? { foot: null, heel: false } : { foot: c.toUpperCase() === "R" ? "R" : "L", heel: c === c.toLowerCase() });
+
+/**
+ * R and L are a flat strike of the right or left foot; r and l a tap of that foot's heel; - a pause.
+ * Written with spaces between beats ("R L RL RLRL"), a beat can hold several strikes; without
+ * spaces each letter is a beat.
+ */
+export const stepsOf = (footwork: string): Beat[] => (footwork.trim().includes(" ") ? footwork.trim().split(/\s+/) : [...footwork]).map((beat) => [...beat].map(stepOf));
 
 const footName = (s: Step) => (s.foot === "R" ? "Right" : s.foot === "L" ? "Left" : "Pause");
 
 /** A step in a few letters: "R", "L heel", "Pause". */
 export const stepLabel = (s: Step) => (s.foot ? `${s.foot}${s.heel ? " heel" : ""}` : "Pause");
+
+/** A beat in a few letters: "R", "L heel", "Pause", or its strikes in turn, "R L R L". */
+export const beatLabel = (beat: Beat) => (beat.length === 1 ? stepLabel(beat[0]) : beat.map((s) => (s.foot ? `${s.foot}${s.heel ? "h" : ""}` : "–")).join(" "));
 
 /* ---------- Model ---------- */
 
@@ -198,7 +208,7 @@ function floorLetter(T: Three, letter: string) {
 
 /* ---------- Scene ---------- */
 
-type Live = { steps: Step[]; beat: number; playing: boolean; beatSeconds: number; selected: number; slow: boolean; beatAt: number };
+type Live = { steps: Beat[]; beat: number; playing: boolean; beatSeconds: number; selected: number; slow: boolean; beatAt: number };
 
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
@@ -206,6 +216,25 @@ const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 
 /** The toes in a heel tap, `t` beats after the heel lands: still up a moment, then laid back down. */
 const toesAfter = (t: number) => (t < 0 ? 0 : t < 0.3 ? 1 : 1 - easeOut(clamp01((t - 0.3) / 0.4)));
+
+type Strike = { t: number; step: Step; gap: number };
+
+/**
+ * Every strike of a cycle of `beats`, at its time in beats (shifted by `offset`), with how long
+ * since the same foot last struck, which limits how high it can rise before this one.
+ */
+function strikesOf(beats: Beat[], offset: number): Strike[] {
+  const n = beats.length;
+  const out: Strike[] = [];
+  beats.forEach((beat, b) => beat.forEach((step, j) => step.foot && out.push({ t: (b + j / beat.length + offset) % n, step, gap: n })));
+  for (const e of out)
+    for (const o of out) {
+      if (o === e || o.step.foot !== e.step.foot) continue;
+      const d = (((e.t - o.t) % n) + n) % n;
+      if (d > 0 && d < e.gap) e.gap = d;
+    }
+  return out;
+}
 
 /** How far a foot is raised for its strike `t` of the way through the time before it lands (0 down, 1 at the top). */
 function raise(t: number) {
@@ -285,8 +314,10 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
   const resize = new ResizeObserver(fit);
   resize.observe(box);
 
-  let lastBeat = -1;
-  let lastLoop = -1;
+  /** Where in the cycle (in beats) the last frame was, to catch every strike passed since. */
+  let lastAt = -1;
+  let strikes: Strike[] = [];
+  let strikesFor: unknown = null;
   let raf = 0;
   let last = performance.now();
   let visible = true;
@@ -297,50 +328,58 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
     const s = live.current;
     const n = s.steps.length;
     const target = { R: { lift: 0, toes: 0 }, L: { lift: 0, toes: 0 } };
-    /** Sets a foot's pose for a step `u` of the way to landing (0 to 1), or `after` beats after it landed. */
-    const pose = (st: Step, u: number, after: number) => {
+    /** Sets a foot's pose for a strike `u` of the way to landing (0 to 1), or `after` beats after it landed. */
+    const pose = (st: Step, u: number, after: number, size: number) => {
       if (!st.foot) return;
       const f = target[st.foot];
-      if (!st.heel) f.lift = Math.max(f.lift, raise(u));
+      if (!st.heel) f.lift = Math.max(f.lift, raise(u) * size);
       else {
         // Heel tap: the foot lifts a little with the toes up, lands on the heel, and the toes come down after.
-        f.lift = Math.max(f.lift, raise(u) * HEEL_LIFT);
+        f.lift = Math.max(f.lift, raise(u) * HEEL_LIFT * size);
         f.toes = Math.max(f.toes, u > 0 && u < 1 ? easeOut(clamp01(u / 0.6)) : toesAfter(after));
       }
     };
+    // Playing, the whole cycle; stopped, the chosen beat over and over, its first strike 0.7 of the way round.
+    let beats: Beat[];
+    let at: number;
     if (s.playing && s.beat >= 0 && n) {
-      // The foot for the next beat rises through the second half of this one and lands on the beat.
-      if (s.beat !== lastBeat) {
-        lastBeat = s.beat;
-        const st = s.steps[s.beat];
-        if (st.foot) {
-          feet[st.foot].struckAt = s.beatAt;
-          feet[st.foot].struckHeel = st.heel;
-        }
-      }
-      const t = (now - s.beatAt) / 1000 / s.beatSeconds;
-      const next = s.steps[(s.beat + 1) % n];
-      pose(s.steps[s.beat], 1, t);
-      pose(next, (t - 0.3) / 0.7, -1);
+      beats = s.steps;
+      at = s.beat + Math.min(1.2, (now - s.beatAt) / 1000 / s.beatSeconds);
     } else {
-      lastBeat = -1;
-      // Stopped: the chosen beat's strike, over and over.
-      const st = s.steps[s.selected] ?? s.steps[0];
-      if (st) {
-        const period = s.slow ? 2.4 : 1.3;
-        const loop = Math.floor(now / 1000 / period);
-        const p = ((now / 1000) % period) / period;
-        const u = (p - 0.1) / 0.6;
-        pose(st, u, u >= 1 ? ((p - 0.7) * period) / 0.9 : -1);
-        if (p >= 0.7 && loop !== lastLoop) {
-          lastLoop = loop;
-          if (st.foot) {
-            feet[st.foot].struckAt = now;
-            feet[st.foot].struckHeel = st.heel;
-          }
+      beats = [s.steps[s.selected] ?? s.steps[0] ?? []];
+      const period = s.slow ? 2.4 : 1.3;
+      at = ((now / 1000) % period) / period;
+    }
+    const playingNow = s.playing && s.beat >= 0 && n > 0;
+    const key = playingNow ? s.steps : beats[0];
+    if (key !== strikesFor) {
+      strikesFor = key;
+      strikes = strikesOf(beats, playingNow ? 0 : 0.7);
+      lastAt = -1;
+    }
+    const cycle = beats.length;
+    const wrap = (d: number) => ((d % cycle) + cycle) % cycle;
+    at = wrap(at);
+    for (const e of strikes) {
+      // Each foot rises for its strike over most of the time since its last one (at most 0.7 of a beat),
+      // and less high when strikes come quickly.
+      const rise = Math.min(0.7, 0.8 * e.gap);
+      const size = Math.max(0.45, Math.min(1, rise / 0.6));
+      const ahead = wrap(e.t - at);
+      const since = wrap(at - e.t);
+      if (ahead > 0 && ahead < rise) pose(e.step, (rise - ahead) / rise, -1, size);
+      else if (since < Math.min(1, 0.9 * e.gap)) pose(e.step, 1, since, size);
+      // A strike passed since the last frame: its ring and the ghungroo.
+      if (lastAt >= 0 && e.step.foot) {
+        const moved = wrap(at - lastAt);
+        const to = wrap(e.t - lastAt);
+        if (moved < cycle / 2 && to > 0 && to <= moved) {
+          feet[e.step.foot].struckAt = now;
+          feet[e.step.foot].struckHeel = e.step.heel;
         }
       }
     }
+    lastAt = at;
     // Follow closely, so a strike lands sharply but a jump (play, stop, a new tala) never snaps.
     const k = 1 - Math.exp(-dt * 45);
     for (const side of ["R", "L"] as const) {
@@ -402,8 +441,17 @@ function startScene(T: Three, OrbitControls: typeof import("three/addons/control
 
 /* ---------- The panel ---------- */
 
-function howTo(step: Step | undefined, isSam: boolean) {
-  if (!step) return { title: "", text: "" };
+function howTo(beat: Beat | undefined, isSam: boolean) {
+  if (!beat?.length) return { title: "", text: "" };
+  if (beat.length > 1) {
+    const names = beat.map((s) => (s.foot ? `${footName(s).toLowerCase()}${s.heel ? " heel" : ""}` : "pause"));
+    const count = ["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][beat.length] ?? String(beat.length);
+    return {
+      title: names.map((w, i) => (i ? w : w[0].toUpperCase() + w.slice(1))).join(", "),
+      text: `${isSam ? "Sam, the first beat. " : ""}${count} quick strikes in this one beat, evenly spaced: ${names.join(", ")}. Keep them small, light and even, so each is heard.`,
+    };
+  }
+  const step = beat[0];
   if (!step.foot) return { title: "Pause", text: `${isSam ? "Sam, the first beat. " : ""}A silent beat: both feet stay flat on the floor. Count it to yourself and keep the tala going.` };
   const foot = footName(step).toLowerCase();
   return step.heel
@@ -418,17 +466,19 @@ function howTo(step: Step | undefined, isSam: boolean) {
 }
 
 /** A footprint, all of it for a flat strike or just the heel for a heel tap; the left one mirrored. */
-export function FootPrint({ step }: { step: Step }) {
+export function FootPrint({ step, small }: { step: Step; small?: boolean }) {
+  const w = small ? 13 : 26;
+  const h = small ? 21 : 42;
   // A pause: a rest mark, no foot.
   if (!step.foot)
     return (
-      <svg viewBox="0 0 40 64" width="26" height="42" aria-hidden="true">
+      <svg viewBox="0 0 40 64" width={w} height={h} aria-hidden="true">
         <path d="M10 32h20" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
       </svg>
     );
   const mirror = step.foot === "L";
   return (
-    <svg viewBox="0 0 40 64" width="26" height="42" aria-hidden="true" style={mirror ? { transform: "scaleX(-1)" } : undefined}>
+    <svg viewBox="0 0 40 64" width={w} height={h} aria-hidden="true" style={mirror ? { transform: "scaleX(-1)" } : undefined}>
       <g fill={step.heel ? "none" : "currentColor"} stroke="currentColor" strokeWidth="2">
         <path d="M14 22c-4 8-6 18-4 27 2 9 8 13 14 12 6-1 8-8 7-16-1-7-3-12-2-19 1-6-1-9-6-9s-7 2-9 5z" />
         <circle cx="12" cy="11" r="4.2" />
@@ -443,10 +493,10 @@ export function FootPrint({ step }: { step: Step }) {
 }
 
 /** The footwork beat by beat, a row for each vibhag, as the hand chart is laid out. */
-export function FootChart({ steps, groups, marks, bols, beat, selected, onSelect }: { steps: Step[]; groups: number[]; marks: string[]; bols: string[]; beat: number; selected: number | null; onSelect: (b: number) => void }) {
+export function FootChart({ steps, groups, marks, bols, beat, selected, onSelect }: { steps: Beat[]; groups: number[]; marks: string[]; bols: string[]; beat: number; selected: number | null; onSelect: (b: number) => void }) {
   let at = 0;
   return (
-    <div className="metronome__hands" role="img" aria-label={`The footwork: ${steps.map((s) => (s.foot ? `${footName(s)}${s.heel ? " heel" : ""}` : "pause")).join(", ")}`}>
+    <div className="metronome__hands" role="img" aria-label={`The footwork: ${steps.map((b) => b.map((s) => (s.foot ? `${footName(s)}${s.heel ? " heel" : ""}` : "pause")).join(" ")).join(", ")}`}>
       {groups.map((size, g) => {
         const start = at;
         at += size;
@@ -464,21 +514,31 @@ export function FootChart({ steps, groups, marks, bols, beat, selected, onSelect
             </div>
             <div className="metronome__hands-beats">
               {Array.from({ length: size }, (_, i) => start + i).map((b) => {
-                const st = steps[b];
+                const strikes = steps[b] ?? [];
+                const st = strikes[0] ?? { foot: null, heel: false };
+                const single = strikes.length === 1;
                 return (
                   <button
                     key={b}
                     type="button"
                     className="metronome__hand metronome__foot"
                     data-active={b === beat || undefined}
-                    data-heel={st.heel || undefined}
-                    data-pause={!st.foot || undefined}
+                    data-heel={(single && st.heel) || undefined}
+                    data-pause={(single && !st.foot) || undefined}
                     aria-pressed={selected === b}
-                    aria-label={`Beat ${b + 1}, ${bols[b] ?? ""}: ${st.foot ? `${footName(st)} ${st.heel ? "heel" : "foot"}` : "pause"}. Show it in 3D`}
+                    aria-label={`Beat ${b + 1}, ${bols[b] ?? ""}: ${strikes.map((s) => (s.foot ? `${footName(s)} ${s.heel ? "heel" : "foot"}` : "pause")).join(", ")}. Show it in 3D`}
                     onClick={() => onSelect(b)}
                   >
-                    <FootPrint step={st} />
-                    <span className="metronome__hand-name">{stepLabel(st)}</span>
+                    {single ? (
+                      <FootPrint step={st} />
+                    ) : (
+                      <span className="metronome__foot-run">
+                        {strikes.map((s, i) => (
+                          <FootPrint key={i} step={s} small />
+                        ))}
+                      </span>
+                    )}
+                    <span className="metronome__hand-name">{beatLabel(strikes)}</span>
                     <span className="metronome__hand-num">{b + 1}</span>
                   </button>
                 );
@@ -501,7 +561,7 @@ export default function FeetStage({
   selected,
   onSelect,
 }: {
-  steps: Step[];
+  steps: Beat[];
   groups: number[];
   marks: string[];
   beat: number;
@@ -576,7 +636,7 @@ export default function FeetStage({
         <div ref={box} className="hand-stage__canvas" aria-hidden="true" />
         {state !== "ready" && (
           <div className="hand-stage__still" aria-hidden="true">
-            {steps[shown] && <FootPrint step={steps[shown]} />}
+            {steps[shown]?.[0] && <FootPrint step={steps[shown][0]} />}
           </div>
         )}
         {state === "ready" && (
