@@ -12,12 +12,23 @@ type Theka = {
 };
 
 const LEAD = 0.05;
-/** How long the end of one cycle rings on under the next one's sam. */
-const RING = 0.4;
+/**
+ * Each recording ends with the next cycle's sam stroke, so the old cycle fades out over this long
+ * just before the new one's sam: only one dha is heard there.
+ */
+const FADE = 0.05;
 
 export const THEKAS: Record<string, Theka[]> = {
   Dadra: [{ src: "/sounds/theka/dadra.m4a", beat: 1.115 }],
+  Rupak: [{ src: "/sounds/theka/rupak.m4a", beat: 0.942 }],
   Kaharva: [{ src: "/sounds/theka/kaharva.m4a", beat: 1.093 }],
+  Jhaptaal: [{ src: "/sounds/theka/jhaptaal.m4a", beat: 0.912 }],
+  Ektaal: [{ src: "/sounds/theka/ektaal.m4a", beat: 1.02 }],
+  Chautaal: [{ src: "/sounds/theka/chautaal.m4a", beat: 1.074 }],
+  Deepchandi: [{ src: "/sounds/theka/deepchandi.m4a", beat: 1.14 }],
+  Dhamaar: [{ src: "/sounds/theka/dhamaar.m4a", beat: 1.24 }],
+  "Pancham Sawari": [{ src: "/sounds/theka/pancham-sawari.m4a", beat: 1.142 }],
+  Tilwada: [{ src: "/sounds/theka/tilwada.m4a", beat: 1.184 }],
   Teentaal: [
     { src: "/sounds/theka/teentaal-vilambit.m4a", beat: 0.92 },
     { src: "/sounds/theka/teentaal-madhya.m4a", beat: 0.5, sam: 0.09 },
@@ -96,15 +107,15 @@ export class ThekaPlayer {
     return true;
   }
 
-  /** Lets the cycle playing at `time` ring out briefly, then stops it. */
+  /** Fades out the cycle playing now so it is silent by `time`, the next sam, then stops it. */
   private fadeOut(time: number) {
     const was = this.current;
     if (!was) return;
     this.current = null;
-    const at = Math.max(time, this.ctx.currentTime);
-    was.gain.gain.setValueAtTime(1, at);
-    was.gain.gain.linearRampToValueAtTime(0, at + RING);
-    was.source.stop(at + RING + 0.05);
+    const from = Math.max(time - FADE, this.ctx.currentTime);
+    was.gain.gain.setValueAtTime(1, from);
+    was.gain.gain.linearRampToValueAtTime(0, Math.max(time, from + 0.01));
+    was.source.stop(Math.max(time, from + 0.01) + 0.02);
   }
 
   /** Stops at once (the player was stopped or the tala changed). */

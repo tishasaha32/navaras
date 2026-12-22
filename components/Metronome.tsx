@@ -7,7 +7,7 @@ import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { plainText } from "@/lib/content/plain";
 import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
-import { ThekaPlayer, loadTheka, thekaBpm } from "./theka";
+import { THEKAS, ThekaPlayer, loadTheka, thekaBpm } from "./theka";
 import HandGesture from "./HandGesture";
 import HandStage from "./HandStage";
 
@@ -67,8 +67,9 @@ const HINDUSTANI: Tala[] = [
 
 /**
  * Kathak tatkar: which foot strikes on each beat, for the Hindustani talas whose footwork has been
- * added so far (others show the Tatkar choice greyed out). R and L are the right and left foot
- * striking flat; r and l are a tap of that foot's heel only.
+ * added so far. R and L are the right and left foot striking flat; r and l are a tap of that foot's
+ * heel only. Tatkar plays the recorded theka for every tala that has one; talas without footwork
+ * yet keep showing the hands.
  */
 export const TATKAR: Record<string, string> = {
   Dadra: "RLRRLR",
@@ -341,8 +342,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [beat, setBeat] = useState(-1);
   const [cycle, setCycle] = useState(0);
 
-  /** The tatkar for this tala, when Tatkar is chosen and its footwork has been added; else the feet aren't shown. */
-  const steps = (tala: Tala | null) => (voice === "tatkar" && tala && TATKAR[tala.name]) || null;
+  /** Whether Tatkar is chosen and this tala has a recorded theka to play under it. */
+  const tatkarOn = (tala: Tala | null) => voice === "tatkar" && Boolean(tala && THEKAS[tala.name]);
 
   const tala: Tala | null =
     system === "simple"
@@ -460,8 +461,10 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     await ctx.resume();
     // Recorded strokes load once; any that are missing keep the made-up sound.
     if (live.current.drum) await loadDrum(ctx, live.current.drum);
-    // Tatkar plays the recorded theka; it loads for every tala that has footwork, so switching tala mid-play needs no wait.
-    if (live.current.drum === "tabla") await Promise.all(Object.keys(TATKAR).map((name) => loadTheka(ctx, name)));
+    // Tatkar plays the recorded theka. This tala's is awaited; the rest load behind it, and until a
+    // tala's has arrived its beats play on the tabla strokes instead.
+    if (live.current.drum === "tabla" && live.current.voice === "tatkar" && live.current.tala) await loadTheka(ctx, live.current.tala.name);
+    if (live.current.drum === "tabla") for (const name of Object.keys(THEKAS)) void loadTheka(ctx, name);
     theka.current?.stop();
     theka.current = new ThekaPlayer(ctx);
     next.current = { time: ctx.currentTime + 0.05, beat: 0, cycle: 1 };
@@ -474,7 +477,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
         const b = next.current.beat % total;
         const beatS = 60 / (bpm * speed);
-        const tatkar = voice === "tatkar" && !plainClick && Boolean(TATKAR[tala.name]);
+        const tatkar = voice === "tatkar" && !plainClick && Boolean(THEKAS[tala.name]);
         if (!tatkar) theka.current?.stop();
         if (tatkar && theka.current?.beat(tala.name, b, next.current.time, beatS)) {
           // The recorded theka is playing this beat.
@@ -724,12 +727,12 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             <div className="metronome__voice" role="group" aria-label="Sound">
               <span>Sound</span>
               {VOICES[drum === "tabla" ? "tabla" : "mridangam"].map((v) => {
-                const soon = v.value === "tatkar" && !TATKAR[tala.name];
+                const soon = v.value === "tatkar" && !THEKAS[tala.name];
                 return (
                   <button
                     key={v.value}
                     type="button"
-                    aria-pressed={(voice === "tatkar" && !steps(tala) ? "drum" : voice) === v.value}
+                    aria-pressed={(voice === "tatkar" && !tatkarOn(tala) ? "drum" : voice) === v.value}
                     disabled={soon}
                     onClick={() => {
                       // Tatkar starts at the tempo the theka was recorded at, where it sounds most natural.
