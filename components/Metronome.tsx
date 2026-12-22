@@ -157,7 +157,7 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
 
 /**
  * Odissi's traditional talas, from the Navaras notes: each bhaga starts with a clap, or a wave (0),
- * then finger counts from the little finger. The Mardala plays each tala's dharana.
+ * then finger counts from the little finger. The tabla plays each tala's dharana.
  */
 const odissi = (name: string, groups: number[], marks: string[], dharana: string): Tala => ({
   name,
@@ -224,11 +224,12 @@ const VOICES: Record<Drum, { value: Voice; label: string; hint: string }[]> = {
     { value: "drum", label: "Mridangam", hint: "The sollu on the mridangam" },
     { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
   ],
-  mardala: [
-    { value: "drum", label: "Mardala", hint: "The dharana on the Mardala" },
-    { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
-  ],
 };
+/** Odissi plays its dharana on the tabla, with no Tatkar. */
+const ODISSI_VOICES: { value: Voice; label: string; hint: string }[] = [
+  { value: "drum", label: "Tabla", hint: "The dharana on the tabla" },
+  { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
+];
 
 const SPEEDS = [
   { value: 0.5, label: "0.5×", hint: "Half speed" },
@@ -406,7 +407,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [cycle, setCycle] = useState(0);
 
   /** Whether Tatkar is chosen and this tala has a recorded theka to play under it. */
-  const tatkarOn = (tala: Tala | null) => voice === "tatkar" && Boolean(tala && THEKAS[tala.name]);
+  const tatkarOn = (tala: Tala | null) => system === "hindustani" && voice === "tatkar" && Boolean(tala && THEKAS[tala.name]);
 
   const tala: Tala | null =
     system === "simple"
@@ -434,12 +435,12 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   }
 
   // The scheduler reads these on every tick, so changes apply from the next beat without a restart.
-  const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : system === "odissi" ? "mardala" : null;
+  const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : system === "odissi" ? "tabla" : null;
   // Hand claps are offered for Carnatic only: coming to Hindustani with them chosen, play the tabla.
-  if (drum === "tabla" && voice === "hands") setVoice("drum");
+  if (system === "hindustani" && voice === "hands") setVoice("drum");
   const plainClick = system === "simple";
-  const live = useRef({ tala, bpm, speed, voice, drum, plainClick });
-  live.current = { tala, bpm, speed, voice, drum, plainClick };
+  const live = useRef({ tala, bpm, speed, voice, drum, plainClick, system });
+  live.current = { tala, bpm, speed, voice, drum, plainClick, system };
 
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -534,21 +535,22 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     if (live.current.drum) await loadDrum(ctx, live.current.drum);
     // Tatkar adds the recited theka over the tabla. This tala's is awaited; the rest load behind it,
     // and until a tala's has arrived only the tabla plays.
-    if (live.current.drum === "tabla" && live.current.voice === "tatkar" && live.current.tala) await loadTheka(ctx, live.current.tala.name);
-    if (live.current.drum === "tabla") for (const name of Object.keys(THEKAS)) void loadTheka(ctx, name);
+    const hindustani = live.current.system === "hindustani";
+    if (hindustani && live.current.voice === "tatkar" && live.current.tala) await loadTheka(ctx, live.current.tala.name);
+    if (hindustani) for (const name of Object.keys(THEKAS)) void loadTheka(ctx, name);
     theka.current?.stop();
     theka.current = new ThekaPlayer(ctx);
     next.current = { time: ctx.currentTime + 0.05, beat: 0, cycle: 1 };
     queue.current = [];
 
     const schedule = () => {
-      const { tala, bpm, speed, voice, drum, plainClick } = live.current;
+      const { tala, bpm, speed, voice, drum, plainClick, system } = live.current;
       if (!tala) return;
       const total = tala.hands.length;
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
         const b = next.current.beat % total;
         const beatS = 60 / (bpm * speed);
-        const tatkar = voice === "tatkar" && !plainClick && Boolean(THEKAS[tala.name]);
+        const tatkar = system === "hindustani" && voice === "tatkar" && !plainClick && Boolean(THEKAS[tala.name]);
         if (!tatkar) theka.current?.stop();
         // Tatkar: the recited theka (the voice recording) plays alongside the tabla, not instead of it.
         if (tatkar) theka.current?.beat(tala.name, b, next.current.time, beatS);
@@ -864,7 +866,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           {drum && (
             <div className="metronome__voice" role="group" aria-label="Sound">
               <span>Sound</span>
-              {VOICES[drum].map((v) => {
+              {(system === "odissi" ? ODISSI_VOICES : VOICES[drum]).map((v) => {
                 const soon = v.value === "tatkar" && !THEKAS[tala.name];
                 return (
                   <button
@@ -885,20 +887,6 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                 );
               })}
               {tatkarOn(tala) && !thekaVoiceAt(tala.name, 60 / (bpm * speed)) && <span className="metronome__voice-note">Too fast to recite: only the tabla plays.</span>}
-              {drum === "mardala" && (
-                // The Mardala strokes are CC BY-SA 3.0, which asks for credit where they are heard.
-                <span className="metronome__voice-note">
-                  Mardala strokes from{" "}
-                  <a href="https://pad.ma/AWA" target="_blank" rel="noopener noreferrer">
-                    Sujata Mohapatra&rsquo;s Hamsadhwani Pallavi
-                  </a>{" "}
-                  on Pad.ma,{" "}
-                  <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">
-                    CC BY-SA 3.0
-                  </a>
-                  .
-                </span>
-              )}
             </div>
           )}
 
