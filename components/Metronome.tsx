@@ -386,7 +386,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   // Carnatic starts on Suladi Sapta tala, Chaturasra jati, Triputa: Adi tala.
   // Odissi starts on its traditional talas.
   const [family, setFamily] = useState<Family | null>(fixedSystem === "odissi" ? "traditional" : "suladi");
-  const [odissiIndex, setOdissiIndex] = useState<number | null>(() => ODISSI.findIndex((t) => t.name === "Adi"));
+  const [odissiIndex, setOdissiIndex] = useState<number | null>(() => ODISSI.findIndex((t) => t.name === "Ekatali"));
   const [chapuIndex, setChapuIndex] = useState<number | null>(null);
   const [jatiIndex, setJatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Chaturasra"));
   const [suladiIndex, setSuladiIndex] = useState<number | null>(() => SULADI.findIndex((t) => t.name === "Triputa"));
