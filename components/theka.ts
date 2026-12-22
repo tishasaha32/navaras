@@ -1,9 +1,10 @@
 /**
  * The theka recited aloud (Navaras's own recordings), played under Tatkar along with the tabla.
- * Each file holds one cycle. The voice is never sped up or slowed down, which would change its
- * pitch: instead each beat's syllable is played at its natural speed, starting on its beat, and
- * cut off gently at the next beat when the tempo is faster than the recording. A tala can have
- * recordings at several tempos; the one nearest the metronome's beat is used, so the least is cut.
+ * Each file holds one cycle. The voice is never simply played faster, which would raise its pitch:
+ * each beat's syllable starts on its beat at natural speed, and when the beat is shorter than the
+ * syllable, the syllable is shortened in time with its pitch kept (WSOLA, below) to fit the beat.
+ * A tala can have recordings at several tempos; the one nearest the metronome's beat is used, so
+ * the least shortening is needed.
  */
 type Theka = {
   src: string;
@@ -15,8 +16,12 @@ type Theka = {
 
 /** Each syllable starts this long before its onset, so none of its attack is lost. */
 const PRE = 0.02;
-/** A syllable cut short at the next beat fades out over this long. */
-const FADE = 0.03;
+/** Each syllable fades in over this long, so it never starts with a click. */
+const FADE_IN = 0.006;
+/** And fades out over this long at the end of its beat. */
+const FADE = 0.02;
+/** A syllable is shortened at most this many times; beyond that it is cut at the next beat. */
+const MAX_SQUEEZE = 4;
 
 export const THEKAS: Record<string, Theka[]> = {
   Dadra: [{ src: "/sounds/theka/dadra.m4a", beat: 1.115, onsets: [0.05, 1.165, 2.26, 3.395, 4.57, 5.585] }],
@@ -79,6 +84,80 @@ export async function loadTheka(ctx: AudioContext, tala: string): Promise<void> 
   );
 }
 
+/**
+ * Shortens a stretch of recording by `ratio` without changing its pitch (WSOLA: overlapping
+ * 30 ms windows are taken from further along the recording than they are laid down, each one
+ * nudged to line up with the waveform of the last, so the voice runs on without warbling).
+ */
+function squeeze(input: Float32Array[], rate: number, ratio: number): Float32Array[] {
+  const n = input[0].length;
+  const size = Math.round(rate * 0.03) & ~1;
+  const hop = size / 2;
+  const tolerance = Math.round(rate * 0.008);
+  const outLength = Math.floor(n / ratio);
+  const output = input.map(() => new Float32Array(outLength + size));
+  const window = new Float32Array(size);
+  for (let i = 0; i < size; i++) window[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size);
+  const x = input[0];
+  let previous = 0;
+  for (let k = 0; k * hop < outLength; k++) {
+    let from = Math.min(Math.round(k * hop * ratio), Math.max(0, n - size));
+    if (k > 0) {
+      // Where the last window's waveform would carry on, and the nearby start that best matches it.
+      const natural = previous + hop;
+      let best = from;
+      let bestScore = -Infinity;
+      for (let d = -tolerance; d <= tolerance; d += 2) {
+        const at = from + d;
+        if (at < 0 || at + size > n || natural + size > n) continue;
+        let score = 0;
+        for (let i = 0; i < size; i += 4) score += x[natural + i] * x[at + i];
+        if (score > bestScore) {
+          bestScore = score;
+          best = at;
+        }
+      }
+      from = best;
+    }
+    for (let c = 0; c < input.length; c++) {
+      const src = input[c];
+      const dst = output[c];
+      for (let i = 0; i < size && from + i < n; i++) dst[k * hop + i] += src[from + i] * window[i];
+    }
+    previous = from;
+  }
+  return output.map((ch) => ch.subarray(0, outLength));
+}
+
+/**
+ * Where the voice in a stretch of recording falls quiet: the end of the last 10 ms that is louder
+ * than a twentieth of the stretch's loudest, plus a short tail. Silence after a syllable needs no
+ * shortening, only the syllable itself.
+ */
+function soundEnd(buffer: AudioBuffer, from: number, to: number) {
+  const x = buffer.getChannelData(0);
+  const rate = buffer.sampleRate;
+  const step = Math.round(rate * 0.01);
+  const a = Math.round(from * rate);
+  const b = Math.min(x.length, Math.round(to * rate));
+  const levels: number[] = [];
+  for (let i = a; i + step <= b; i += step) {
+    let sum = 0;
+    for (let j = i; j < i + step; j++) sum += Math.abs(x[j]);
+    levels.push(sum / step);
+  }
+  const loudest = Math.max(0, ...levels);
+  let last = levels.length - 1;
+  while (last > 0 && levels[last] < loudest / 20) last--;
+  return Math.min(to, from + (last + 1) * 0.01 + 0.04);
+}
+
+/** Where each syllable's sound ends, found once per recording and beat. */
+const ends = new WeakMap<AudioBuffer, number[]>();
+
+/** Shortened syllables, made once for each recording, beat and amount. */
+const squeezed = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
+
 /** Plays a tala's recited theka in step with the metronome, a syllable on each beat. */
 export class ThekaPlayer {
   /** The recording for the cycle now playing, picked at its sam. */
@@ -103,24 +182,50 @@ export class ThekaPlayer {
     // From just before this syllable to just before the next one (the last runs to the end of the file).
     const from = onset - PRE;
     const to = Math.min(buffer.duration, (theka.onsets[beatIndex + 1] ?? buffer.duration + PRE) - PRE);
-    // Faster than the recording, the syllable is cut where the next beat's begins.
-    const length = Math.min(to - from, beatS);
-    let at = time - PRE;
+    // A syllable whose sound runs past the beat is shortened to fit it, keeping its pitch (in steps of
+    // 5%, so each shortened syllable is made once). The silence after the sound is left out first.
+    let known = ends.get(buffer);
+    if (!known) ends.set(buffer, (known = []));
+    const sounding = (known[beatIndex] ??= soundEnd(buffer, from, to)) - from;
+    const ratio = sounding > beatS * 1.02 ? Math.min(MAX_SQUEEZE, Math.ceil((sounding / beatS) * 20) / 20) : 1;
+    let clip = buffer;
     let offset = from;
+    if (ratio > 1) {
+      let cache = squeezed.get(this.ctx);
+      if (!cache) squeezed.set(this.ctx, (cache = new Map()));
+      const key = `${theka.src}|${beatIndex}|${ratio}`;
+      let made = cache.get(key);
+      if (!made) {
+        const rate = buffer.sampleRate;
+        const a = Math.round(from * rate);
+        const b = Math.round((from + sounding) * rate);
+        const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c).subarray(a, b));
+        const out = squeeze(channels, rate, ratio);
+        made = this.ctx.createBuffer(out.length, out[0].length, rate);
+        out.forEach((ch, c) => made!.getChannelData(c).set(ch));
+        cache.set(key, made);
+      }
+      clip = made;
+      offset = 0;
+    }
+    // It plays until the next beat, or its own end (before the recording's next syllable) if that comes first.
+    const length = Math.min(ratio > 1 ? clip.duration : to - from, beatS);
+    let at = time - PRE;
     const late = this.ctx.currentTime - at;
     if (late > 0) {
       at += late;
       offset += late;
     }
-    if (length - (offset - from) <= 0.01) return true;
+    const end = time - PRE + length;
+    if (end - at <= 0.01) return true;
     const source = this.ctx.createBufferSource();
     const gain = this.ctx.createGain();
-    source.buffer = buffer;
+    source.buffer = clip;
     source.connect(gain).connect(this.ctx.destination);
-    const end = time - PRE + length;
-    const fade = Math.min(FADE, length / 3);
-    gain.gain.setValueAtTime(1, at);
-    gain.gain.setValueAtTime(1, Math.max(at, end - fade));
+    const fade = Math.min(FADE, length / 4);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(1, at + FADE_IN);
+    gain.gain.setValueAtTime(1, Math.max(at + FADE_IN, end - fade));
     gain.gain.linearRampToValueAtTime(0, end);
     source.start(at, offset, end - at + 0.005);
     const node = { source, gain };
