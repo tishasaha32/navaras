@@ -86,6 +86,7 @@ export const TATKAR: Record<string, string> = {
   "Pancham Sawari": "RLRRLRLRLRLLRLR",
   // Beats 3, 5, 7, 10, 12 and 14 are pauses.
   Dhamaar: "RL-R-L-LR-L-R-",
+  Tilwada: "RLRLLRLRRLRLLRLR",
   // Every fourth beat (4, 8, 12, 16) is a heel tap.
   Teentaal: "RLRlLRLrRLRlLRLr",
 };
