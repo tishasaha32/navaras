@@ -83,6 +83,7 @@ export const TATKAR: Record<string, string> = {
   Ektaal: "R L RL RLRL R L R L RL RLRL R L",
   // dha dha | dhin ta | kita dha | dhin ta | tita kata | gadi gana
   Chautaal: "R L R L L R L R RL RL LR LR",
+  "Pancham Sawari": "RLRRLRLRLRLLRLR",
   // Every fourth beat (4, 8, 12, 16) is a heel tap.
   Teentaal: "RLRlLRLrRLRlLRLr",
 };
