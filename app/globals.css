@@ -4197,6 +4197,18 @@ body:has(.reader) .site-footer {
   border-color: var(--rose);
   background: var(--blush);
 }
+.metronome__voice > .metronome__voice-note {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.metronome__voice button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 /* ---------- Homepage: tāla metronome feature ---------- */
 /* Background: the shared jaal lattice (.section--jaal), as behind "Our services". */
@@ -6662,4 +6674,31 @@ button.metronome__hand[data-active] {
   .hand-stage[data-playing] .hand-stage__view {
     min-height: 230px;
   }
+}
+
+/* Tatkar: the footwork chart's footprints, gold on the beat, and a heel tap's print drawn in outline with a filled heel. */
+.metronome__foot svg {
+  color: var(--maroon);
+}
+.metronome__foot[data-heel] svg {
+  color: var(--rose);
+}
+.metronome__foot[data-pause] svg {
+  color: var(--muted);
+}
+/* Several strikes in one beat: small prints two to a row, at the height of one big one. */
+.metronome__foot-run {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1px 2px;
+  max-width: 30px;
+  min-height: 42px;
+  color: var(--maroon);
+}
+.feet-stage .hand-stage__still svg {
+  width: 72px;
+  height: auto;
+  color: var(--maroon);
 }

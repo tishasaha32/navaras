@@ -6,3 +6,4 @@ All from Freesound, all CC0 1.0 (public domain, no credit required).
 - **Mridangam** (`mridangam/`, CC0): single strokes cut from ajaysm's solo recordings "Mridangam Jati" (194579), "Mridangam-Tishra" (176272) and "Mridangam-Khanda" (176276).
 
 To rebuild them, use `scripts/make_drums.py`.
+- **Thekas** (`theka/`): Navaras's own recordings of the thekas of all eleven Hindustani talas, recited aloud (Teentaal at vilambit, madhya and drut), each one cycle with its sam 0.05 s in (Teentaal madhya's at 0.09 s, after a grace stroke); components/theka.ts lists where each beat's syllable starts, so each can be played on its beat at natural speed. The Teentaal ones are cut just before the next cycle's dha. Played under Tatkar, along with the tabla, by `components/theka.ts`.
