@@ -175,7 +175,6 @@ type Voice = "drum" | "hands" | "tatkar";
 const VOICES: Record<"tabla" | "mridangam", { value: Voice; label: string; hint: string }[]> = {
   tabla: [
     { value: "drum", label: "Tabla", hint: "The theka on the tabla" },
-    { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
     { value: "tatkar", label: "Tatkar", hint: "Kathak footwork, with the tabla and the theka recited" },
   ],
   mridangam: [
@@ -380,6 +379,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
 
   // The scheduler reads these on every tick, so changes apply from the next beat without a restart.
   const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : null;
+  // Hand claps are offered for Carnatic only: coming to Hindustani with them chosen, play the tabla.
+  if (drum === "tabla" && voice === "hands") setVoice("drum");
   const plainClick = system === "simple";
   const live = useRef({ tala, bpm, speed, voice, drum, plainClick });
   live.current = { tala, bpm, speed, voice, drum, plainClick };
