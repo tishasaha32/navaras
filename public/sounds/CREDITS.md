@@ -2,7 +2,7 @@
 
 All from Freesound, all CC0 1.0 (public domain, no credit required).
 
-- **Tabla** (`tabla/`, CC0): from the "tabla bols" pack by mmiron: na (130421), tun (130416), ghe_2 (130405), ke (130413), te (130429), te_middlefinger (130415), re (130427). Dhā is nā + ghe and dhin is tun + ghe, played together.
+- **Tabla** (`tabla/`, CC0, also used for the Odissi dharanas): from the "tabla bols" pack by mmiron: na (130421), tun (130416), ghe_2 (130405), ke (130413), te (130429), te_middlefinger (130415), re (130427). Dhā is nā + ghe and dhin is tun + ghe, played together.
 - **Mridangam** (`mridangam/`, CC0): single strokes cut from ajaysm's solo recordings "Mridangam Jati" (194579), "Mridangam-Tishra" (176272) and "Mridangam-Khanda" (176276).
 
 To rebuild them, use `scripts/make_drums.py`.

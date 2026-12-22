@@ -197,6 +197,18 @@ const TABLA_SYLLABLES: [string, Slot<TablaStroke>[]][] = [
   ["ti", [slot("tin", "tin")]],
   ["tu", [slot("tun", "tun")]],
   ["ra", [slot("ra", "ti")]],
+  // Odissi dharana syllables (Ta Tathi Naka Thini, Dhati Naam, Kadataka…), played on the tabla.
+  ["dhai", [slot("dha", "na", "ge")]],
+  ["dhei", [slot("dha", "na", "ge")]],
+  ["dhe", [slot("dha", "na", "ge")]],
+  ["nda", [slot("dha", "na", "ge")]],
+  ["naam", [slot("na", "na")]],
+  ["tha", [slot("na", "na")]],
+  ["tei", [slot("na", "na")]],
+  ["da", [slot("na", "na")]],
+  ["ni", [slot("na", "na")]],
+  ["thin", [slot("tin", "tin")]],
+  ["thi", [slot("tin", "tin")]],
 ];
 
 /**
