@@ -4197,6 +4197,10 @@ body:has(.reader) .site-footer {
   border-color: var(--rose);
   background: var(--blush);
 }
+.metronome__voice button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 /* ---------- Homepage: tāla metronome feature ---------- */
 /* Background: the shared jaal lattice (.section--jaal), as behind "Our services". */

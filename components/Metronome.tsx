@@ -64,6 +64,16 @@ const HINDUSTANI: Tala[] = [
   hindustani("Tilwada", [4, 4, 4, 4], ["X", "2", "0", "3"], "dhā tirakiṭa dhin dhin dhā dhā tin tin tā tirakiṭa dhin dhin dhā dhā dhin dhin"),
 ];
 
+/**
+ * Kathak tatkar: which foot strikes on each beat, R (right) or L (left), for the Hindustani talas
+ * whose footwork has been added so far. Others show the Tatkar choice greyed out.
+ */
+export const TATKAR: Record<string, string> = {
+  Dadra: "RLRRLR",
+  Kaharva: "RLRLLRLR",
+  Teentaal: "RLRLLRLRRLRLLRLR",
+};
+
 /* ---------- Carnatic ---------- */
 
 /** Chapu talas are shown as one row: each beat is a clap (C) or a silent pause (P). */
@@ -141,13 +151,14 @@ const simple = (n: number): Tala => ({
 
 /* ---------- Player ---------- */
 
-type Voice = "drum" | "hands";
+type Voice = "drum" | "hands" | "tatkar";
 
 /** The sound choices for each system, in order. */
 const VOICES: Record<"tabla" | "mridangam", { value: Voice; label: string; hint: string }[]> = {
   tabla: [
     { value: "drum", label: "Tabla", hint: "The theka on the tabla" },
     { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
+    { value: "tatkar", label: "Tatkar", hint: "Kathak footwork to the tabla theka" },
   ],
   mridangam: [
     { value: "drum", label: "Mridangam", hint: "The sollu on the mridangam" },
@@ -327,6 +338,9 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [beat, setBeat] = useState(-1);
   const [cycle, setCycle] = useState(0);
 
+  /** The tatkar for this tala, when Tatkar is chosen and its footwork has been added; else the feet aren't shown. */
+  const steps = (tala: Tala | null) => (voice === "tatkar" && tala && TATKAR[tala.name]) || null;
+
   const tala: Tala | null =
     system === "simple"
       ? simple(simpleBeats)
@@ -453,7 +467,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         if (tala.bols[b] !== REST) {
           const bol = tala.bols[b];
           if (plainClick) click(ctx, next.current.time, b === 0 && total > 1);
-          else if (voice === "drum" && drum && bol) playBol(ctx, drum, bol, next.current.time, beatS, b === 0);
+          // Tatkar is danced to the theka, so it plays the tabla too.
+          else if ((voice === "drum" || voice === "tatkar") && drum && bol) playBol(ctx, drum, bol, next.current.time, beatS, b === 0);
           else sound(ctx, next.current.time, tala.hands[b], b === 0);
         }
         queue.current.push({ time: next.current.time, beat: b, cycle: next.current.cycle });
@@ -694,11 +709,21 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           {drum && (
             <div className="metronome__voice" role="group" aria-label="Sound">
               <span>Sound</span>
-              {VOICES[drum === "tabla" ? "tabla" : "mridangam"].map((v) => (
-                <button key={v.value} type="button" aria-pressed={voice === v.value} onClick={() => setVoice(v.value)} title={v.hint}>
-                  {v.label}
-                </button>
-              ))}
+              {VOICES[drum === "tabla" ? "tabla" : "mridangam"].map((v) => {
+                const soon = v.value === "tatkar" && !TATKAR[tala.name];
+                return (
+                  <button
+                    key={v.value}
+                    type="button"
+                    aria-pressed={(voice === "tatkar" && !steps(tala) ? "drum" : voice) === v.value}
+                    disabled={soon}
+                    onClick={() => setVoice(v.value)}
+                    title={soon ? `Tatkar for ${tala.name} is coming soon` : v.hint}
+                  >
+                    {v.label}
+                  </button>
+                );
+              })}
             </div>
           )}
 
