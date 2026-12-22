@@ -172,8 +172,10 @@ const squeezed = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
 
 /** Plays a tala's recited theka in step with the metronome, a syllable on each beat. */
 export class ThekaPlayer {
-  /** The recording for the cycle now playing, picked at its sam. */
+  /** The recording for the cycle now playing, picked at its sam (null when too fast to recite). */
   private cycle: Theka | null = null;
+  /** Whether that choice has been made yet: it is made at sam, or on the next beat when Tatkar is picked part-way through a cycle. */
+  private decided = false;
   private playing = new Set<{ source: AudioBufferSourceNode; gain: GainNode }>();
 
   constructor(private ctx: AudioContext) {}
@@ -185,8 +187,12 @@ export class ThekaPlayer {
   beat(tala: string, beatIndex: number, time: number, beatS: number): boolean {
     const list = THEKAS[tala];
     if (!list) return false;
-    // Decided at each sam, so the voice never drops out part-way through a cycle.
-    if (beatIndex === 0) this.cycle = thekaVoiceAt(tala, beatS) ? nearest(list, beatS) : null;
+    // Decided at each sam, so the voice never drops out part-way through a cycle; and on the first
+    // beat after Tatkar is picked, so it joins from that beat's syllable rather than waiting for sam.
+    if (beatIndex === 0 || !this.decided) {
+      this.cycle = thekaVoiceAt(tala, beatS) ? nearest(list, beatS) : null;
+      this.decided = true;
+    }
     const theka = this.cycle;
     const buffer = theka && ready.get(this.ctx)?.get(theka.src);
     if (!theka || !buffer || !list.includes(theka)) return false;
@@ -250,6 +256,7 @@ export class ThekaPlayer {
   /** Stops at once (the player was stopped or the tala changed). */
   stop() {
     this.cycle = null;
+    this.decided = false;
     const now = this.ctx.currentTime;
     for (const { source, gain } of this.playing) {
       gain.gain.cancelScheduledValues(now);
