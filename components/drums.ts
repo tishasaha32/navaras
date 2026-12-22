@@ -7,7 +7,7 @@
  * and compressor) so no stroke is harsh.
  */
 
-export type Drum = "tabla" | "mridangam";
+export type Drum = "tabla" | "mridangam" | "mardala";
 
 type Out = { ctx: AudioContext; out: AudioNode };
 
@@ -215,10 +215,43 @@ const MRIDANGAM_SYLLABLES: [string, Slot<MridangamStroke>[]][] = [
   ["nu", [slot("chapu", "nam")]],
 ];
 
+/**
+ * Odissi dharana bols on the Mardala. It has no made-up sound: a stroke plays only once its
+ * recording is in public/sounds/mardala/. dha: bass and open treble together; dhi: bass with a
+ * closed treble; ta: the open, ringing treble; ti: a closed, short treble; ka: a dry slap.
+ */
+const MARDALA_SYLLABLES: [string, Slot<never>[]][] = [
+  ["dhai", [slot("dha")]],
+  ["dhei", [slot("dha")]],
+  ["dha", [slot("dha")]],
+  ["dhe", [slot("dha")]],
+  ["dhin", [slot("dhi")]],
+  ["dhi", [slot("dhi")]],
+  ["ghe", [slot("dhi")]],
+  ["ge", [slot("dhi")]],
+  ["naam", [slot("ta")]],
+  ["nam", [slot("ta")]],
+  ["nda", [slot("ta")]],
+  ["na", [slot("ta")]],
+  ["tei", [slot("ta")]],
+  ["tha", [slot("ta")]],
+  ["ta", [slot("ta")]],
+  ["da", [slot("ta")]],
+  ["thin", [slot("ti")]],
+  ["thi", [slot("ti")]],
+  ["tin", [slot("ti")]],
+  ["ti", [slot("ti")]],
+  ["ni", [slot("ti")]],
+  ["ka", [slot("ka")]],
+  ["ki", [slot("ka")]],
+  ["ke", [slot("ka")]],
+];
+
 /** Every recording each drum can use: these are the file names to put in public/sounds/{drum}/. */
 export const SAMPLES: Record<Drum, string[]> = {
   tabla: [...new Set(TABLA_SYLLABLES.flatMap(([, slots]) => slots.map((x) => x.sample)))],
   mridangam: [...new Set(MRIDANGAM_SYLLABLES.flatMap(([, slots]) => slots.map((x) => x.sample)))],
+  mardala: [...new Set(MARDALA_SYLLABLES.flatMap(([, slots]) => slots.map((x) => x.sample)))],
 };
 
 /**
@@ -308,6 +341,9 @@ export function playBol(ctx: AudioContext, drum: Drum, bol: string, time: number
       const at = time + (i * beatS) / strokes.length;
       play(x.sample, at, () => x.synth.forEach((s) => TABLA[s](o, at, v)));
     });
+  } else if (drum === "mardala") {
+    const strokes = strokesOf(bol, MARDALA_SYLLABLES);
+    strokes.forEach((x, i) => play(x.sample, time + (i * beatS) / strokes.length, () => {}));
   } else {
     const strokes = strokesOf(bol, MRIDANGAM_SYLLABLES);
     strokes.forEach((x, i) => {
@@ -319,6 +355,7 @@ export function playBol(ctx: AudioContext, drum: Drum, bol: string, time: number
 
 /** For checks: the recordings a bol is played with, in order. */
 export function strokeNames(drum: Drum, bol: string): string[] {
-  return (drum === "tabla" ? strokesOf(bol, TABLA_SYLLABLES) : strokesOf(bol, MRIDANGAM_SYLLABLES)).map((x) => x.sample);
+  const table = drum === "tabla" ? TABLA_SYLLABLES : drum === "mardala" ? MARDALA_SYLLABLES : MRIDANGAM_SYLLABLES;
+  return (strokesOf(bol, table as [string, Slot<unknown>[]][]) as Slot<unknown>[]).map((x) => x.sample);
 }
 
