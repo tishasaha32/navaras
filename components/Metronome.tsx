@@ -9,6 +9,7 @@ import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
 import { THEKAS, ThekaPlayer, loadTheka, thekaBpm } from "./theka";
 import HandGesture from "./HandGesture";
+import FeetStage, { FootChart, stepsOf } from "./FeetStage";
 import HandStage from "./HandStage";
 
 /** Systems whose talas are written below; the rest show "coming soon" until theirs are added. */
@@ -546,6 +547,9 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     [],
   );
 
+  /** Under Tatkar, on a tala whose footwork has been added: the step for each beat. */
+  const footwork = system === "hindustani" && tala && tatkarOn(tala) && TATKAR[tala.name] ? stepsOf(TATKAR[tala.name]) : null;
+
   let offset = 0;
   const sections = (tala?.groups ?? []).map((size, g) => {
     const beats = Array.from({ length: size }, (_, i) => offset + i);
@@ -677,7 +681,38 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             </div>
           )}
 
-          {(system === "hindustani" || system === "carnatic") && (
+          {/* Tatkar on a tala with its footwork added: the feet, and the footwork chart. */}
+          {footwork && (
+            <>
+              <FeetStage
+                steps={footwork}
+                groups={tala.groups}
+                marks={tala.marks ?? []}
+                beat={beat}
+                playing={playing}
+                beatSeconds={60 / (bpm * speed)}
+                selected={Math.min(handBeat, tala.hands.length - 1)}
+                onSelect={setHandBeat}
+              />
+              <details className="metronome__chart">
+                <summary>
+                  <span className="metronome__chart-show">Show footwork chart ({tala.hands.length} beats)</span>
+                  <span className="metronome__chart-hide">Hide footwork chart</span>
+                </summary>
+                <FootChart
+                  steps={footwork}
+                  groups={tala.groups}
+                  marks={tala.marks ?? []}
+                  bols={tala.bols}
+                  beat={beat}
+                  selected={playing ? null : handBeat}
+                  onSelect={setHandBeat}
+                />
+              </details>
+            </>
+          )}
+
+          {(system === "hindustani" || system === "carnatic") && !footwork && (
             <>
               <HandStage
                 system={system}
@@ -762,7 +797,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                   {sec.beats.map((b) => (
                     <div key={b} className="metronome__beat" data-kind={kindOf(tala, b)} data-active={b === beat || undefined} data-sam={b === 0 || undefined}>
                       <span className="metronome__num">{b + 1}</span>
-                      <span className="metronome__label">{tala.hands[b]}</span>
+                      <span className="metronome__label">{footwork ? `${footwork[b].foot}${footwork[b].heel ? " heel" : ""}` : tala.hands[b]}</span>
                     </div>
                   ))}
                 </div>

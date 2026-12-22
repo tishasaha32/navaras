@@ -6667,3 +6667,16 @@ button.metronome__hand[data-active] {
     min-height: 230px;
   }
 }
+
+/* Tatkar: the footwork chart's footprints, gold on the beat, and a heel tap's print drawn in outline with a filled heel. */
+.metronome__foot svg {
+  color: var(--maroon);
+}
+.metronome__foot[data-heel] svg {
+  color: var(--rose);
+}
+.feet-stage .hand-stage__still svg {
+  width: 72px;
+  height: auto;
+  color: var(--maroon);
+}
