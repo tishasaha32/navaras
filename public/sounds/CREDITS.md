@@ -6,3 +6,4 @@ All from Freesound, all CC0 1.0 (public domain, no credit required).
 - **Mridangam** (`mridangam/`, CC0): single strokes cut from ajaysm's solo recordings "Mridangam Jati" (194579), "Mridangam-Tishra" (176272) and "Mridangam-Khanda" (176276).
 
 To rebuild them, use `scripts/make_drums.py`.
+- **Thekas** (`theka/`): Navaras's own recordings of the Dadra, Kaharva and Teentaal (vilambit, madhya and drut) thekas, each cut to one cycle with its sam 0.05 s in. Played under Tatkar by `components/theka.ts`.

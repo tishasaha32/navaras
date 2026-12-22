@@ -7,6 +7,7 @@ import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { plainText } from "@/lib/content/plain";
 import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { loadDrum, playBol, type Drum } from "./drums";
+import { ThekaPlayer, loadTheka, thekaBpm } from "./theka";
 import HandGesture from "./HandGesture";
 import HandStage from "./HandStage";
 
@@ -65,13 +66,15 @@ const HINDUSTANI: Tala[] = [
 ];
 
 /**
- * Kathak tatkar: which foot strikes on each beat, R (right) or L (left), for the Hindustani talas
- * whose footwork has been added so far. Others show the Tatkar choice greyed out.
+ * Kathak tatkar: which foot strikes on each beat, for the Hindustani talas whose footwork has been
+ * added so far (others show the Tatkar choice greyed out). R and L are the right and left foot
+ * striking flat; r and l are a tap of that foot's heel only.
  */
 export const TATKAR: Record<string, string> = {
   Dadra: "RLRRLR",
   Kaharva: "RLRLLRLR",
-  Teentaal: "RLRLLRLRRLRLLRLR",
+  // Every fourth beat (4, 8, 12, 16) is a heel tap.
+  Teentaal: "RLRlLRLrRLRlLRLr",
 };
 
 /* ---------- Carnatic ---------- */
@@ -368,6 +371,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
 
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
+  /** The recorded theka under Tatkar. */
+  const theka = useRef<ThekaPlayer | null>(null);
   const timer = useRef<number>(0);
   const frame = useRef<number>(0);
   const next = useRef({ time: 0, beat: 0, cycle: 1 });
@@ -381,6 +386,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const closeLog = () => setLogOpen(false);
 
   const stop = () => {
+    theka.current?.stop();
     const played = playedFrom.current ? Date.now() - playedFrom.current : 0;
     playedFrom.current = 0;
     if (played > 0) {
@@ -454,6 +460,10 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     await ctx.resume();
     // Recorded strokes load once; any that are missing keep the made-up sound.
     if (live.current.drum) await loadDrum(ctx, live.current.drum);
+    // Tatkar plays the recorded theka; it loads for every tala that has footwork, so switching tala mid-play needs no wait.
+    if (live.current.drum === "tabla") await Promise.all(Object.keys(TATKAR).map((name) => loadTheka(ctx, name)));
+    theka.current?.stop();
+    theka.current = new ThekaPlayer(ctx);
     next.current = { time: ctx.currentTime + 0.05, beat: 0, cycle: 1 };
     queue.current = [];
 
@@ -464,7 +474,11 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
         const b = next.current.beat % total;
         const beatS = 60 / (bpm * speed);
-        if (tala.bols[b] !== REST) {
+        const tatkar = voice === "tatkar" && !plainClick && Boolean(TATKAR[tala.name]);
+        if (!tatkar) theka.current?.stop();
+        if (tatkar && theka.current?.beat(tala.name, b, next.current.time, beatS)) {
+          // The recorded theka is playing this beat.
+        } else if (tala.bols[b] !== REST) {
           const bol = tala.bols[b];
           if (plainClick) click(ctx, next.current.time, b === 0 && total > 1);
           // Tatkar is danced to the theka, so it plays the tabla too.
@@ -717,7 +731,12 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                     type="button"
                     aria-pressed={(voice === "tatkar" && !steps(tala) ? "drum" : voice) === v.value}
                     disabled={soon}
-                    onClick={() => setVoice(v.value)}
+                    onClick={() => {
+                      // Tatkar starts at the tempo the theka was recorded at, where it sounds most natural.
+                      const natural = v.value === "tatkar" && voice !== "tatkar" ? thekaBpm(tala.name) : null;
+                      if (natural) setBpm(Math.min(120, Math.max(30, Math.round(natural / speed))));
+                      setVoice(v.value);
+                    }}
                     title={soon ? `Tatkar for ${tala.name} is coming soon` : v.hint}
                   >
                     {v.label}
