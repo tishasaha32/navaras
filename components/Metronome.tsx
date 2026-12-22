@@ -225,9 +225,12 @@ const VOICES: Record<Drum, { value: Voice; label: string; hint: string }[]> = {
     { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
   ],
 };
-/** Odissi plays its dharana on the tabla, with no Tatkar. */
+/**
+ * Odissi's sound is called Mardala; until there are good Mardala recordings, its dharana is played
+ * with the tabla strokes. No Tatkar.
+ */
 const ODISSI_VOICES: { value: Voice; label: string; hint: string }[] = [
-  { value: "drum", label: "Tabla", hint: "The dharana on the tabla" },
+  { value: "drum", label: "Mardala", hint: "The dharana on the Mardala" },
   { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
 ];
 
@@ -423,8 +426,10 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             : system === "odissi" && family === "suladi" && jatiIndex !== null && suladiIndex !== null
               ? odissiSapta(suladiIndex, jatiIndex)
               : null;
+  /** Odissi's Sapta talas have no sollu, so they are kept with hand claps only, for now. */
+  const saptaOdissi = system === "odissi" && family === "suladi";
   /** Odissi's traditional talas are kept by tali and khali, its Sapta talas by angas, as in Carnatic. */
-  const handSystem = system === "carnatic" || (system === "odissi" && family === "suladi") ? "carnatic" : "hindustani";
+  const handSystem = system === "carnatic" || saptaOdissi ? "carnatic" : "hindustani";
   const talaKey = tala ? `${tala.name}|${tala.hands.length}` : "";
   /** The beat the 3D hands show while the metronome is stopped. */
   const [handBeat, setHandBeat] = useState(0);
@@ -866,13 +871,13 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           {drum && (
             <div className="metronome__voice" role="group" aria-label="Sound">
               <span>Sound</span>
-              {(system === "odissi" ? ODISSI_VOICES : VOICES[drum]).map((v) => {
+              {(system === "odissi" ? (saptaOdissi ? ODISSI_VOICES.filter((v) => v.value === "hands") : ODISSI_VOICES) : VOICES[drum]).map((v) => {
                 const soon = v.value === "tatkar" && !THEKAS[tala.name];
                 return (
                   <button
                     key={v.value}
                     type="button"
-                    aria-pressed={(voice === "tatkar" && !tatkarOn(tala) ? "drum" : voice) === v.value}
+                    aria-pressed={(saptaOdissi ? "hands" : voice === "tatkar" && !tatkarOn(tala) ? "drum" : voice) === v.value}
                     disabled={soon}
                     onClick={() => {
                       // Tatkar starts at the tempo the theka was recorded at, where it sounds most natural.
