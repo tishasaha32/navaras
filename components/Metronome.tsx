@@ -157,7 +157,7 @@ function suladi(taIndex: number, jatiIndex: number): Tala {
 
 /**
  * Odissi's traditional talas, from the Navaras notes: each bhaga starts with a clap, or a wave (0),
- * then finger counts from the little finger. The dharana is shown for each; it is not played until there are Mardala recordings.
+ * then finger counts from the little finger. The Mardala plays each tala's dharana.
  */
 const odissi = (name: string, groups: number[], marks: string[], dharana: string): Tala => ({
   name,
@@ -215,13 +215,17 @@ const simple = (n: number): Tala => ({
 type Voice = "drum" | "hands" | "tatkar";
 
 /** The sound choices for each system, in order. */
-const VOICES: Record<"tabla" | "mridangam", { value: Voice; label: string; hint: string }[]> = {
+const VOICES: Record<Drum, { value: Voice; label: string; hint: string }[]> = {
   tabla: [
     { value: "drum", label: "Tabla", hint: "The theka on the tabla" },
     { value: "tatkar", label: "Tatkar", hint: "Kathak footwork, with the tabla and the theka recited" },
   ],
   mridangam: [
     { value: "drum", label: "Mridangam", hint: "The sollu on the mridangam" },
+    { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
+  ],
+  mardala: [
+    { value: "drum", label: "Mardala", hint: "The dharana on the Mardala" },
     { value: "hands", label: "Hand claps", hint: "Clap, finger and wave sounds" },
   ],
 };
@@ -430,7 +434,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   }
 
   // The scheduler reads these on every tick, so changes apply from the next beat without a restart.
-  const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : null;
+  const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : system === "odissi" ? "mardala" : null;
   // Hand claps are offered for Carnatic only: coming to Hindustani with them chosen, play the tabla.
   if (drum === "tabla" && voice === "hands") setVoice("drum");
   const plainClick = system === "simple";
@@ -860,7 +864,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           {drum && (
             <div className="metronome__voice" role="group" aria-label="Sound">
               <span>Sound</span>
-              {VOICES[drum === "tabla" ? "tabla" : "mridangam"].map((v) => {
+              {VOICES[drum].map((v) => {
                 const soon = v.value === "tatkar" && !THEKAS[tala.name];
                 return (
                   <button
@@ -881,20 +885,20 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                 );
               })}
               {tatkarOn(tala) && !thekaVoiceAt(tala.name, 60 / (bpm * speed)) && <span className="metronome__voice-note">Too fast to recite: only the tabla plays.</span>}
-            </div>
-          )}
-
-          {system === "odissi" && (
-            // The Mardala joins once its strokes are recorded (drums play real recordings only); till then the hands keep time.
-            <div className="metronome__voice" role="group" aria-label="Sound">
-              <span>Sound</span>
-              <button type="button" disabled title="Mardala sound is coming soon">
-                Mardala
-              </button>
-              <button type="button" aria-pressed="true" title="Clap, finger and wave sounds">
-                Hand claps
-              </button>
-              <span className="metronome__voice-note">The Mardala sound is coming soon.</span>
+              {drum === "mardala" && (
+                // The Mardala strokes are CC BY-SA 3.0, which asks for credit where they are heard.
+                <span className="metronome__voice-note">
+                  Mardala strokes from{" "}
+                  <a href="https://pad.ma/AWA" target="_blank" rel="noopener noreferrer">
+                    Sujata Mohapatra&rsquo;s Hamsadhwani Pallavi
+                  </a>{" "}
+                  on Pad.ma,{" "}
+                  <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">
+                    CC BY-SA 3.0
+                  </a>
+                  .
+                </span>
+              )}
             </div>
           )}
 
