@@ -476,8 +476,9 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [voice, setVoice] = useState<Voice>("drum");
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(-1);
-  /** The bol sounding now, which at 2× or 4× runs ahead of the beat. */
+  /** The bol sounding now, which at 2× or 4× runs ahead of the beat, and its place in the written theka. */
   const [bolNow, setBolNow] = useState(-1);
+  const [bolPos, setBolPos] = useState(-1);
   const [cycle, setCycle] = useState(0);
 
   /** Whether Tatkar is chosen and this tala has a recorded theka to play under it. */
@@ -544,7 +545,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const frame = useRef<number>(0);
   // `n` counts beats from Sam, across cycles, so the bols can run at their own laya over the beats.
   const next = useRef({ time: 0, beat: 0, cycle: 1, n: 0 });
-  const queue = useRef<({ time: number; beat: number; cycle: number } | { time: number; bol: number })[]>([]);
+  const queue = useRef<({ time: number; beat: number; cycle: number } | { time: number; bol: number; pos: number })[]>([]);
 
   /** How long the metronome has played, so the time can be logged in Abhyas. */
   const playedFrom = useRef(0);
@@ -567,6 +568,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     setPlaying(false);
     setBeat(-1);
     setBolNow(-1);
+    setBolPos(-1);
   };
 
   /** A short burst of white noise, shaped by a filter: the body of the clap and wave sounds. */
@@ -674,7 +676,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           if (recital && !gatiParts) theka.current?.beat(recital, i, at, slotS);
           if (plainClick) click(ctx, at, i === 0 && total > 1);
           else if (bolVoice && tala.bols[i] !== REST && tala.bols[i]) playBol(ctx, drum, tala.bols[i], at, slotS, i === 0);
-          queue.current.push({ time: at, bol: i });
+          queue.current.push({ time: at, bol: i, pos: p % (speed < 1 ? total : total * speed) });
         }
         // Hand claps keep the beat itself.
         if (!plainClick && !bolVoice && tala.bols[b] !== REST) sound(ctx, start, tala.hands[b], b === 0);
@@ -690,7 +692,10 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     const draw = () => {
       while (queue.current.length && queue.current[0].time <= ctx.currentTime) {
         const q = queue.current.shift()!;
-        if ("bol" in q) setBolNow(q.bol);
+        if ("bol" in q) {
+          setBolNow(q.bol);
+          setBolPos(q.pos);
+        }
         else {
           setBeat(q.beat);
           setCycle(q.cycle);
@@ -714,6 +719,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     queue.current = [];
     setBeat(-1);
     setBolNow(-1);
+    setBolPos(-1);
     setCycle(1);
     if (!talaKey) stop();
   }, [talaKey]);
@@ -896,22 +902,37 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             <div className="metronome__bols">
               <span className="metronome__step-label">{system === "hindustani" ? "Theka" : system === "odissi" ? "Dharana" : "Sollu"}</span>
               <p>
-                {sections.map((sec, g) => (
-                  <Fragment key={g}>
-                    {/* A vibhag never breaks across lines; its bar stays at its end. */}
-                    <span className="metronome__vibhag" data-wrap={(system === "carnatic" && family === "gati") || undefined}>
-                      {sec.beats.map((b, i) => (
-                        <Fragment key={b}>
-                          {i > 0 && " "}
-                          <span className="metronome__bol" data-active={b === bolNow || undefined}>
-                            {plainText(tala.bols[b])}
-                          </span>
-                        </Fragment>
-                      ))}
-                      {g < sections.length - 1 && (system === "hindustani" || system === "odissi") && <span className="metronome__bar"> |</span>}
-                    </span>{" "}
-                  </Fragment>
-                ))}
+                {/* Written at the chosen speed: at 2× or 4× each beat holds two or four bols, so the cycle holds the
+                    theka two or four times; at 0.5× each bol is held for a second beat (ऽ), over two cycles. */}
+                {(speed < 1 ? [...sections, ...sections.map((sec) => ({ ...sec, beats: sec.beats.map((b) => b + tala.hands.length) }))] : sections).map(
+                  (sec, g, all) => (
+                    <Fragment key={g}>
+                      {/* A vibhag never breaks across lines, unless it is long; its bar stays at its end. */}
+                      <span className="metronome__vibhag" data-wrap={(system === "carnatic" && family === "gati") || speed > 1 || undefined}>
+                        {sec.beats.map((b, i) => {
+                          const slots = speed < 1 ? (b % 2 ? [] : [b / 2]) : Array.from({ length: speed }, (_, k) => b * speed + k);
+                          return (
+                            <Fragment key={b}>
+                              {i > 0 && " "}
+                              <span className="metronome__group" data-many={slots.length > 1 || undefined}>
+                                {slots.length === 0 && <span className="metronome__bol metronome__held">{system === "carnatic" ? "," : "ऽ"}</span>}
+                                {slots.map((pos, k) => (
+                                  <Fragment key={pos}>
+                                    {k > 0 && " "}
+                                    <span className="metronome__bol" data-active={pos === bolPos || undefined}>
+                                      {plainText(tala.bols[pos % tala.bols.length])}
+                                    </span>
+                                  </Fragment>
+                                ))}
+                              </span>
+                            </Fragment>
+                          );
+                        })}
+                        {g < all.length - 1 && (system === "hindustani" || system === "odissi") && <span className="metronome__bar"> |</span>}
+                      </span>{" "}
+                    </Fragment>
+                  ),
+                )}
               </p>
             </div>
           )}

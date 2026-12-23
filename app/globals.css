@@ -3986,6 +3986,17 @@ body:has(.reader) .site-footer {
   background: var(--gold-soft);
   color: var(--maroon-deep);
 }
+/* The bols of one beat stay together; at 2× or 4× a line under them joins them into the beat. */
+.metronome__group {
+  white-space: nowrap;
+}
+.metronome__group[data-many] {
+  padding-bottom: 1px;
+  border-bottom: 1.5px solid var(--gold);
+}
+.metronome__held {
+  color: var(--muted);
+}
 .metronome__bar {
   margin-right: 0.2em;
   color: var(--gold);
