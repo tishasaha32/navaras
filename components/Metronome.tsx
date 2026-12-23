@@ -299,6 +299,8 @@ const SPEEDS = [
 
 /** The fastest tempo, in beats a minute. */
 const MAX_BPM = 240;
+/** The fastest tempo 4× can be played at: beyond it, four bols a beat run together. */
+const MAX_BPM_4X = 140;
 
 /** The tempo Gati is held at. */
 const GATI_BPM = 40;
@@ -921,9 +923,10 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                 steps={footwork}
                 groups={tala.groups}
                 marks={tala.marks ?? []}
-                beat={beat}
+                // The feet dance the bols, so at 2× or 4× they step two or four times in each beat.
+                beat={bolNow}
                 playing={playing}
-                beatSeconds={60 / bpm}
+                beatSeconds={60 / (bpm * speed)}
                 selected={Math.min(handBeat, tala.hands.length - 1)}
                 onSelect={setHandBeat}
               />
@@ -937,7 +940,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                   groups={tala.groups}
                   marks={tala.marks ?? []}
                   bols={tala.bols}
-                  beat={beat}
+                  beat={bolNow}
                   selected={playing ? null : handBeat}
                   onSelect={setHandBeat}
                 />
@@ -978,14 +981,15 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               <span>
                 Tempo <strong>{bpm}</strong> beats/min
               </span>
-              <input type="range" min={30} max={MAX_BPM} step={1} value={bpm} disabled={fixedTempo} onChange={(e) => setBpm(Number(e.target.value))} />
+              <input type="range" min={30} max={speed === 4 ? MAX_BPM_4X : MAX_BPM} step={1} value={bpm} disabled={fixedTempo} onChange={(e) => setBpm(Number(e.target.value))} />
             </label>
             <label className="metronome__field metronome__speed">
               <span>Speed</span>
               <select value={speed} disabled={fixedTempo} onChange={(e) => setSpeed(Number(e.target.value))}>
                 {SPEEDS.map((s) => (
-                  <option key={s.value} value={s.value}>
+                  <option key={s.value} value={s.value} disabled={s.value === 4 && bpm > MAX_BPM_4X}>
                     {s.label} · {s.hint}
+                    {s.value === 4 && bpm > MAX_BPM_4X ? ` (up to ${MAX_BPM_4X} beats/min)` : ""}
                   </option>
                 ))}
               </select>
@@ -1008,7 +1012,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                     onClick={() => {
                       // Tatkar starts at the tempo the theka was recorded at, where it sounds most natural.
                       const natural = v.value === "tatkar" && voice !== "tatkar" ? thekaBpm(tala.name) : null;
-                      if (natural) setBpm(Math.min(MAX_BPM, Math.max(30, Math.round(natural / speed))));
+                      if (natural) setBpm(Math.min(speed === 4 ? MAX_BPM_4X : MAX_BPM, Math.max(30, Math.round(natural / speed))));
                       setVoice(v.value);
                     }}
                     title={soon ? `${v.label} for ${v.value === "sollu" ? "Gati" : tala.name} is coming soon` : v.hint}
