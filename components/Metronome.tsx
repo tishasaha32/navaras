@@ -471,7 +471,9 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   /** Gati is practised at a steady 40 beats a minute, so each beat has room for its whole sollu. */
   const fixedTempo = system === "carnatic" && family === "gati";
   const bpm = fixedTempo ? GATI_BPM : chosenBpm;
-  const speed = fixedTempo ? 1 : chosenSpeed;
+  /** Chapu talas are kept at one bol a beat for now, so their speed choice is hidden. */
+  const noSpeed = system === "carnatic" && family === "chapu";
+  const speed = fixedTempo || noSpeed ? 1 : chosenSpeed;
   /** What to hear: the theka or sollu on its drum, or the hand actions (clap, finger, wave). */
   const [voice, setVoice] = useState<Voice>("drum");
   const [playing, setPlaying] = useState(false);
@@ -1002,6 +1004,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               </span>
               <input type="range" min={30} max={speed === 4 ? MAX_BPM_4X : MAX_BPM} step={1} value={bpm} disabled={fixedTempo} onChange={(e) => setBpm(Number(e.target.value))} />
             </label>
+            {!noSpeed && (
             <label className="metronome__field metronome__speed">
               <span>Speed</span>
               <select value={speed} disabled={fixedTempo} onChange={(e) => setSpeed(Number(e.target.value))}>
@@ -1013,6 +1016,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                 ))}
               </select>
             </label>
+            )}
           </div>
 
           {fixedTempo && <p className="metronome__status">Gati is practised at a steady {GATI_BPM} beats a minute, so every beat has room for its whole sollu.</p>}
@@ -1072,7 +1076,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           </div>
 
           <p className="metronome__status" aria-live="polite">
-            {`${playing ? `Cycle ${cycle} · ` : ""}${bpm} beats a minute at ${SPEEDS.find((s) => s.value === speed)?.label}: ${SPEEDS.find((s) => s.value === speed)?.hint.toLowerCase()}.${playing ? "" : " Press Play to start."}`}
+            {`${playing ? `Cycle ${cycle} · ` : ""}${bpm} beats a minute${noSpeed ? "" : ` at ${SPEEDS.find((s) => s.value === speed)?.label}: ${SPEEDS.find((s) => s.value === speed)?.hint.toLowerCase()}`}.${playing ? "" : " Press Play to start."}`}
           </p>
           {logOpen && !playing && practisedMs >= 60_000 && (
             <PracticePopup minutes={Math.round(practisedMs / 60_000)} tala={tala.name} bpm={bpm} onClose={closeLog} />
