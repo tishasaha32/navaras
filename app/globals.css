@@ -3897,17 +3897,23 @@ body:has(.reader) .site-footer {
   border-color: var(--rose);
   background: var(--blush);
 }
+/* The cycle in rows of at most eight beats; each mark (X, 2, 0, 3) sits under its section. */
 .metronome__cycle {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.metronome__row {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 14px;
-  margin-top: 16px;
 }
 .metronome__section {
   display: grid;
   gap: 4px;
 }
 .metronome__mark {
+  min-height: 1.3em;
   color: var(--rose-deep);
   font-weight: 700;
   font-size: 13px;
@@ -4561,7 +4567,8 @@ body:has(.reader) .site-footer {
   }
 
   /* Beats fill the width: each section is a grid, small sections sit side by side. */
-  .metronome__cycle {
+  .metronome__cycle,
+  .metronome__row {
     gap: 10px;
   }
   .metronome__section {
