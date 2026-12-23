@@ -3994,6 +3994,10 @@ body:has(.reader) .site-footer {
   padding-bottom: 1px;
   border-bottom: 1.5px solid var(--gold);
 }
+.metronome__group[data-many] .metronome__bol {
+  padding: 1px 0;
+  border-radius: 3px;
+}
 .metronome__held {
   color: var(--muted);
 }

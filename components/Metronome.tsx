@@ -916,13 +916,11 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                               {i > 0 && " "}
                               <span className="metronome__group" data-many={slots.length > 1 || undefined}>
                                 {slots.length === 0 && <span className="metronome__bol metronome__held">{system === "carnatic" ? "," : "ऽ"}</span>}
-                                {slots.map((pos, k) => (
-                                  <Fragment key={pos}>
-                                    {k > 0 && " "}
-                                    <span className="metronome__bol" data-active={pos === bolPos || undefined}>
-                                      {plainText(tala.bols[pos % tala.bols.length])}
-                                    </span>
-                                  </Fragment>
+                                {slots.map((pos) => (
+                                  // The bols of one beat are written together as one word: dhadhin.
+                                  <span key={pos} className="metronome__bol" data-active={pos === bolPos || undefined}>
+                                    {plainText(tala.bols[pos % tala.bols.length])}
+                                  </span>
                                 ))}
                               </span>
                             </Fragment>
