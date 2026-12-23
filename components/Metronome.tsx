@@ -53,7 +53,7 @@ const hindustani = (name: string, groups: number[], marks: string[], bols: strin
 /** In order of length. Bols keep their accents, which pick the drum stroke (ṭa ≠ ta); they are shown plain. */
 const HINDUSTANI: Tala[] = [
   hindustani("Dadra", [3, 3], ["X", "0"], "dhā dhī nā nā tī nā"),
-  hindustani("Rupak", [3, 2, 2], ["0", "1", "2"], "tī tī nā dhī nā dhī nā"),
+  hindustani("Rupak", [3, 2, 2], ["0", "1", "2"], "tin tin na dhin na dhin na"),
   hindustani("Kaharva", [4, 4], ["X", "0"], "dhā ge na ti na ka dhi na"),
   hindustani("Jhaptaal", [2, 3, 2, 3], ["X", "2", "0", "3"], "dhī nā dhī dhī nā tī nā dhī dhī nā"),
   hindustani("Ektaal", [2, 2, 2, 2, 2, 2], ["X", "0", "2", "0", "3", "4"], "dhin dhin dhāge tirakiṭa tū nā kat tā dhāge tirakiṭa dhī nā"),
@@ -223,6 +223,42 @@ const simple = (n: number): Tala => ({
   bols: Array.from({ length: n }, () => ""),
   hands: Array.from({ length: n }, (_, i) => (i === 0 && n > 1 ? "Accent" : "Beat")),
 });
+
+/** At most this many beats in a row of the cycle. */
+const ROW_BEATS = 8;
+
+/**
+ * The cycle laid out in rows of at most ROW_BEATS beats, the sections shared evenly between as few
+ * rows as that needs (Jhaptaal: 2 + 3 | 2 + 3; Ektaal: 2 + 2 + 2 | 2 + 2 + 2). A section longer than
+ * a row is split evenly across rows (9 beats: 5 and 4), its mark shown only at its start.
+ */
+function cycleRows<S extends { beats: number[]; mark?: string }>(sections: S[]): { beats: number[]; mark: string }[][] {
+  const pieces = sections.flatMap((sec) => {
+    const size = Math.ceil(sec.beats.length / Math.ceil(sec.beats.length / ROW_BEATS));
+    return Array.from({ length: Math.ceil(sec.beats.length / size) }, (_, k) => ({
+      beats: sec.beats.slice(k * size, (k + 1) * size),
+      mark: k === 0 ? (sec.mark ?? "") : "",
+    }));
+  });
+  const total = pieces.reduce((n, p) => n + p.beats.length, 0);
+  const target = total / Math.ceil(total / ROW_BEATS);
+  const rows: { beats: number[]; mark: string }[][] = [];
+  let row: { beats: number[]; mark: string }[] = [];
+  let used = 0;
+  for (const piece of pieces) {
+    const n = piece.beats.length;
+    // A piece joins the row if the row has room and stays nearer the even share with it than without.
+    if (row.length && (used + n > ROW_BEATS || used + n / 2 > target)) {
+      rows.push(row);
+      row = [];
+      used = 0;
+    }
+    row.push(piece);
+    used += n;
+  }
+  if (row.length) rows.push(row);
+  return rows;
+}
 
 /* ---------- Player ---------- */
 
@@ -966,22 +1002,27 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           )}
 
           <div className="metronome__cycle" aria-hidden="true">
-            {sections.map((sec, g) => (
-              <div
-                key={g}
-                className="metronome__section"
-                // On a phone each section's beats fill a grid: up to 6 in a row, longer ones in two rows.
-                style={{ "--cols": sec.beats.length <= 6 ? sec.beats.length : Math.ceil(sec.beats.length / 2) } as CSSProperties}
-              >
-                {sec.mark && <span className="metronome__mark">{sec.mark}</span>}
-                <div className="metronome__beats">
-                  {sec.beats.map((b) => (
-                    <div key={b} className="metronome__beat" data-kind={kindOf(tala, b)} data-active={b === beat || undefined} data-sam={b === 0 || undefined}>
-                      <span className="metronome__num">{b + 1}</span>
-                      <span className="metronome__label">{footwork ? beatLabel(footwork[b]) : tala.hands[b]}</span>
+            {cycleRows(sections).map((row, r) => (
+              <div key={r} className="metronome__row">
+                {row.map((sec) => (
+                  <div
+                    key={sec.beats[0]}
+                    className="metronome__section"
+                    // On a phone each section's beats fill a grid: up to 6 in a row, longer ones in two rows.
+                    style={{ "--cols": sec.beats.length <= 6 ? sec.beats.length : Math.ceil(sec.beats.length / 2) } as CSSProperties}
+                  >
+                    <div className="metronome__beats">
+                      {sec.beats.map((b) => (
+                        <div key={b} className="metronome__beat" data-kind={kindOf(tala, b)} data-active={b === beat || undefined} data-sam={b === 0 || undefined}>
+                          <span className="metronome__num">{b + 1}</span>
+                          <span className="metronome__label">{footwork ? beatLabel(footwork[b]) : tala.hands[b]}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                    {/* The section's mark (X, 2, 0, 3) sits under its first beat. */}
+                    <span className="metronome__mark">{sec.mark}</span>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
