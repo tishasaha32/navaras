@@ -1,6 +1,8 @@
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import Footer from "@/components/Footer";
 import InstallApp from "@/components/InstallApp";
+import Intro from "@/components/Intro";
+import PageTransitions from "@/components/PageTransitions";
 import { section } from "@/lib/content/pages";
 import { getLive, isPreviewing } from "@/lib/content/store";
 
@@ -10,6 +12,8 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
   const preview = await isPreviewing();
   return (
     <>
+      <Intro />
+      <PageTransitions />
       <FirebaseAnalytics />
       <InstallApp />
       {preview && (

@@ -19,7 +19,7 @@ export default function HubHeader() {
   return (
     <Header
       links={[
-        { href: HUB_PATH, label: "Hub", current: !onMyLearning && !onLogin && !onAbhyas },
+        { href: HUB_PATH, label: "Natyashastra Hub", current: !onMyLearning && !onLogin && !onAbhyas },
         { href: "/tala-metronome", label: "Metronome Practice" },
         { href: `${HUB_PATH}/my-learning`, label: "My learning", current: onMyLearning },
         { href: ABHYAS_PATH, label: "Abhyas", current: onAbhyas },

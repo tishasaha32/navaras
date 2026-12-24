@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import PageSkeleton from "@/components/PageSkeleton";
 import { Mandala, Toran } from "@/components/ui";
 import { HUB_PATH, itemHref, type HubSummary } from "@/lib/content/hub";
 import { STATUS_BADGE, currentSection, nextInSection, sectionStats, totals, type SectionStatus } from "@/lib/learner/stats";
@@ -22,7 +23,7 @@ export default function MyLearning({ hub }: { hub: HubSummary }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("todo");
   const [limit, setLimit] = useState(ROWS);
 
-  if (!ready) return <section className="hero-section" style={{ minHeight: 600 }} aria-busy="true" />;
+  if (!ready) return <PageSkeleton />;
 
   if (!learner) {
     return (

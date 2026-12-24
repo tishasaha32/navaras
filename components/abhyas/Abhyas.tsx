@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import PageSkeleton from "@/components/PageSkeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loginHref } from "@/components/hub/HubBar";
 import { useLearner } from "@/components/hub/LearnerProvider";
@@ -64,7 +65,7 @@ export default function Abhyas() {
     setEditing({ id: null, draft });
   }, [learner, params]);
 
-  if (!ready) return <section className="hero-section" style={{ minHeight: 600 }} aria-busy="true" />;
+  if (!ready) return <PageSkeleton />;
 
   if (!learner) {
     return (

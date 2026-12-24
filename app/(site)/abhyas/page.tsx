@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import PageSkeleton from "@/components/PageSkeleton";
 import Abhyas from "@/components/abhyas/Abhyas";
 import { ABHYAS_PATH } from "@/lib/learner/journal";
 import { pageMeta } from "@/lib/seo";
@@ -12,7 +13,7 @@ export const metadata = pageMeta({
 
 export default function AbhyasPage() {
   return (
-    <Suspense fallback={<section className="hero-section" style={{ minHeight: 600 }} aria-busy="true" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Abhyas />
     </Suspense>
   );
