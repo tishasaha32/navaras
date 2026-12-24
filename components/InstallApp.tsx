@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { HUB_PATH } from "@/lib/content/hub";
-import { PROMPT_EVENT, installWay, isSnoozed, markInstalled, snooze, type InstallWay } from "@/lib/install";
+import { PROMPT_EVENT, installWay, isSnoozed, markInstalled, onComputer, snooze, type InstallWay } from "@/lib/install";
 
 /** Sent on window by the footer's button to open the pop-up. */
 const OPEN_EVENT = "navaras:install-open";
@@ -12,6 +12,8 @@ const DONE_EVENT = "navaras:install-done";
 
 /** How long someone looks at the site, over all its pages, before the pop-up offers itself. */
 const WAIT_SECONDS = 25;
+/** Chrome on Android makes its offer while someone is tapping or scrolling: a tap meant for the page mustn't close the pop-up. */
+const SETTLE_MS = 1000;
 const SEEN_KEY = "navaras:install-seconds";
 
 /** The opening or a page change playing, practising, watching, typing, or something already open: the pop-up waits. */
@@ -24,11 +26,13 @@ function busy() {
 /** Keeps the browser's install event; it can come before React starts, so this is a plain script. */
 const KEEP_PROMPT = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__installPrompt=e;dispatchEvent(new Event("${PROMPT_EVENT}"))})`;
 
-/** Offers phone visitors Navaras as an app on their home screen (lib/install.ts decides who can). */
+/** Offers visitors Navaras as an app on their phone or computer (lib/install.ts decides who can). */
 export default function InstallApp() {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const openedAt = useRef(0);
   const [way, setWay] = useState<InstallWay | null>(null);
+  const [computer, setComputer] = useState(false);
   const onLogin = usePathname() === `${HUB_PATH}/login`;
 
   useEffect(() => {
@@ -41,7 +45,9 @@ export default function InstallApp() {
       const now = installWay();
       if (!now || dialog.current?.open) return;
       setWay(now);
+      setComputer(onComputer());
       dialog.current?.showModal();
+      openedAt.current = Date.now();
     };
     const installed = () => {
       markInstalled();
@@ -105,7 +111,7 @@ export default function InstallApp() {
         // However it closes, it stays away for a while.
         onClose={snooze}
         // A tap on the dimmed page behind it.
-        onClick={(e) => e.target === e.currentTarget && close()}
+        onClick={(e) => e.target === e.currentTarget && Date.now() - openedAt.current > SETTLE_MS && close()}
       >
         <div className="install-pop__card">
           <button type="button" className="practice-pop__close" aria-label="Close" onClick={close}>
@@ -116,11 +122,11 @@ export default function InstallApp() {
             <div>
               <p className="practice-pop__kicker">Get the app</p>
               <h2 id={titleId} className="practice-pop__title">
-                Add Navaras to your phone
+                Add Navaras to your {computer ? "computer" : "phone"}
               </h2>
             </div>
           </div>
-          <p className="practice-pop__text">The metronome, the Hub and your practice journal, one tap away on your home screen. It’s free and takes almost no space.</p>
+          <p className="practice-pop__text">The metronome, the Hub and your practice journal, {computer ? "in a window of their own, one click away" : "one tap away on your home screen"}. It’s free and takes almost no space.</p>
           {way && <Steps way={way} />}
           <div className="practice-pop__actions">
             {way === "prompt" ? (

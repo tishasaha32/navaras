@@ -1,9 +1,9 @@
 /**
- * Installing the site as an app on a phone: which way this browser can do it, and whether it's done.
+ * Installing the site as an app on a phone or computer: which way this browser can do it, and whether it's done.
  * Browser only. The pop-up is components/InstallApp.tsx.
  */
 
-/** Chrome, Edge and Samsung Internet on Android send this when the site can be installed and isn't yet. */
+/** Chrome and Edge, and Samsung Internet on Android, send this when the site can be installed and isn't yet. */
 export type InstallPromptEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 declare global {
@@ -17,7 +17,7 @@ declare global {
 export const PROMPT_EVENT = "navaras:installprompt";
 
 /**
- * prompt: a button opens the phone's own install box.
+ * prompt: a button opens the browser's own install box.
  * ios / android-menu: the visitor adds it from the browser's menu, so they get the steps.
  * in-app: Instagram's or Facebook's built-in browser, which can't install; the site must be opened in the real one.
  */
@@ -49,21 +49,25 @@ export const isSnoozed = () => Number(read(SNOOZED)) > Date.now();
 /** Opened from the home screen, not in a browser tab. */
 const inApp = () => matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-/** How this visitor can install the app; null when they have it, are on a computer, or their browser can't. */
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+// An iPad calls itself a Mac, but no Mac has a touch screen.
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export const onComputer = () => !isAndroid() && !isIos();
+
+/** How this visitor can install the app; null when they have it or their browser can't. */
 export function installWay(): InstallWay | null {
   if (inApp()) return null;
   const ua = navigator.userAgent;
-  const android = /Android/i.test(ua);
-  // An iPad calls itself a Mac, but no Mac has a touch screen.
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (!android && !ios) return null;
+  const android = isAndroid();
+  const ios = isIos();
 
   if (window.__installPrompt) {
-    // Only sent while the app isn't on the phone, so an earlier install has since been removed.
+    // Only sent while the app isn't on this device, so an earlier install has since been removed.
     write(INSTALLED, null);
     return "prompt";
   }
-  if (read(INSTALLED)) return null;
+  // On a computer only the browsers that send the event can install it from a button.
+  if (read(INSTALLED) || onComputer()) return null;
   if (/Instagram|FBAN|FBAV|FB_IAB|\bLine\/|GSA\//.test(ua) || (android ? /; wv\)/.test(ua) : !/Safari\//.test(ua))) return "in-app";
   if (ios) return "ios";
   // Firefox never sends the event. In the others, no event means the app is already installed (or can't be).

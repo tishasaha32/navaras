@@ -5523,7 +5523,7 @@ body:has(.reader) .site-footer {
   }
 }
 
-/* Install pop-up: Navaras as an app, offered on phones over a dimmed page (components/InstallApp.tsx). */
+/* Install pop-up: Navaras as an app, offered over a dimmed page: at the foot of a phone, in the middle of a computer's screen (components/InstallApp.tsx). */
 .install-pop {
   width: min(440px, calc(100vw - 24px));
   max-width: none;
@@ -5535,6 +5535,12 @@ body:has(.reader) .site-footer {
   background: var(--ivory);
   color: var(--ink);
   box-shadow: 0 0 0 5px rgba(242, 196, 109, 0.4), 0 18px 48px rgba(60, 20, 28, 0.4);
+}
+@media (min-width: 901px) {
+  .install-pop {
+    width: 480px;
+    margin: auto;
+  }
 }
 .install-pop[open] {
   animation: install-pop-in 0.32s ease-out;
