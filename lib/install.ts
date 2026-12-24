@@ -1,3 +1,5 @@
+import { track } from "@/lib/analytics";
+
 /**
  * Installing the site as an app on a phone or computer: which way this browser can do it, and whether it's done.
  * Browser only. The pop-up is components/InstallApp.tsx.
@@ -24,6 +26,7 @@ export const PROMPT_EVENT = "navaras:installprompt";
 export type InstallWay = "prompt" | "ios" | "android-menu" | "in-app";
 
 const INSTALLED = "navaras:installed";
+const COUNTED = "navaras:install-counted";
 const SNOOZED = "navaras:install-snoozed-until";
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -47,12 +50,24 @@ export const snooze = () => write(SNOOZED, String(Date.now() + SNOOZE_MS));
 export const isSnoozed = () => Number(read(SNOOZED)) > Date.now();
 
 /** Opened from the home screen, not in a browser tab. */
-const inApp = () => matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+export const inApp = () => matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 const isAndroid = () => /Android/i.test(navigator.userAgent);
 // An iPad calls itself a Mac, but no Mac has a touch screen.
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const onComputer = () => !isAndroid() && !isIos();
+
+/**
+ * Counts an install in Analytics as pwa_install, once per device. Called when the browser reports the
+ * install, and when the app is opened: an iPhone reports nothing, so its first opening is what counts.
+ */
+export function countInstall() {
+  if (read(COUNTED)) return;
+  write(COUNTED, "1");
+  // With storage blocked every opening would count again, so none does.
+  if (!read(COUNTED)) return;
+  void track("pwa_install", { platform: isAndroid() ? "android" : isIos() ? "ios" : "computer" });
+}
 
 /** How this visitor can install the app; null when they have it or their browser can't. */
 export function installWay(): InstallWay | null {

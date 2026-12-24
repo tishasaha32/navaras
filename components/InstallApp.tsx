@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { HUB_PATH } from "@/lib/content/hub";
-import { PROMPT_EVENT, installWay, isSnoozed, markInstalled, onComputer, snooze, type InstallWay } from "@/lib/install";
+import { PROMPT_EVENT, countInstall, inApp, installWay, isSnoozed, markInstalled, onComputer, snooze, type InstallWay } from "@/lib/install";
 
 /** Sent on window by the footer's button to open the pop-up. */
 const OPEN_EVENT = "navaras:install-open";
@@ -41,6 +41,7 @@ export default function InstallApp() {
   }, []);
 
   useEffect(() => {
+    if (inApp()) countInstall();
     const open = () => {
       const now = installWay();
       if (!now || dialog.current?.open) return;
@@ -51,6 +52,7 @@ export default function InstallApp() {
     };
     const installed = () => {
       markInstalled();
+      countInstall();
       window.__installPrompt = undefined;
       dialog.current?.close();
       window.dispatchEvent(new Event(DONE_EVENT));
