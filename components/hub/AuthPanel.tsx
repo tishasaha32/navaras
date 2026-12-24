@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HUB_PATH } from "@/lib/content/hub";
+import { newsletterStart, saveNewsletterChoice } from "@/lib/learner/newsletter-client";
 import { LearnerError, useLearner } from "./LearnerProvider";
 import { LoginShapes } from "@/components/PageSkeleton";
+import { Divider } from "@/components/ui";
 
 /** Only allow returning to pages on this site. */
 function safeNext(next: string | null) {
@@ -20,14 +23,15 @@ function FormError({ message }: { message: string | null }) {
   );
 }
 
-const headingStyle = { fontSize: 28, lineHeight: 1.1 };
-
 export default function AuthPanel() {
   const params = useSearchParams();
   const router = useRouter();
   const { ready, learner, signInWithGoogle } = useLearner();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [newsletter, setNewsletter] = useState(newsletterStart);
+  /** Whether they pressed the box themselves. */
+  const chosen = useRef(false);
   const next = safeNext(params.get("next"));
 
   useEffect(() => {
@@ -39,6 +43,7 @@ export default function AuthPanel() {
     setBusy(true);
     try {
       await signInWithGoogle();
+      void saveNewsletterChoice(newsletter, chosen.current);
     } catch (e) {
       setError(e instanceof LearnerError ? e.message : "Something went wrong. Please try again.");
     } finally {
@@ -57,11 +62,12 @@ export default function AuthPanel() {
     <div className="auth-form">
       <div className="auth-form__stack">
         <div className="auth-form__intro">
-          <h2 style={headingStyle}>Welcome</h2>
-          <p className="muted">Log in with your Google account. New here? Your free account is created the first time you log in.</p>
+          <h2>Welcome</h2>
+          <Divider />
+          <p className="muted">Log in to save your progress and take the quizzes.</p>
         </div>
         <FormError message={error} />
-        <button type="button" className="btn btn--outline" disabled={busy} onClick={() => void logIn()}>
+        <button type="button" className="btn auth-form__google" disabled={busy} onClick={() => void logIn()}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
@@ -70,9 +76,35 @@ export default function AuthPanel() {
           </svg>
           {busy ? "Please wait…" : "Continue with Google"}
         </button>
+        <div className="check auth-form__news">
+          <input
+            id="login-newsletter"
+            type="checkbox"
+            checked={newsletter}
+            disabled={busy}
+            onChange={(e) => {
+              chosen.current = true;
+              setNewsletter(e.target.checked);
+            }}
+          />
+          <span>
+            <label htmlFor="login-newsletter">Send me the newsletter.</label>{" "}
+            <Link href="/privacy#newsletter" target="_blank">
+              How it works
+            </Link>
+          </span>
+        </div>
       </div>
       <p className="muted auth-form__terms">
-        By continuing you agree to our <a href="#">Terms</a> and <a href="#">Privacy policy</a>.
+        By continuing you agree to our{" "}
+        <Link href="/terms" target="_blank">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" target="_blank">
+          Privacy policy
+        </Link>
+        .
       </p>
     </div>
   );

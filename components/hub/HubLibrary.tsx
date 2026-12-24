@@ -150,7 +150,7 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
       </section>
 
       {/* LIBRARY */}
-      <section id="library" className="section section--cream hub-lib" style={{ paddingTop: "clamp(48px, 10vw, 96px)", paddingBottom: "clamp(56px, 10vw, 104px)", scrollMarginTop: 60 }}>
+      <section id="library" className="section section--cream hub-lib" style={{ paddingTop: "clamp(48px, 10vw, 96px)", paddingBottom: "clamp(48px, 6vw, 80px)", scrollMarginTop: 60 }}>
         <div className="container" style={{ display: "flex", flexDirection: "column", gap: 36 }}>
           <div className="section-head hub-lib-head">
             <p className="eyebrow">Library</p>
@@ -232,7 +232,7 @@ export default function HubLibrary({ hub }: { hub: HubSummary }) {
 
       {/* HOW IT WORKS (logged out) */}
       {ready && !learner && (
-        <section className="section section--cream" style={{ paddingTop: "clamp(56px, 10vw, 104px)", paddingBottom: "clamp(56px, 10vw, 104px)" }}>
+        <section className="section section--cream" style={{ paddingTop: 0, paddingBottom: "clamp(56px, 10vw, 104px)" }}>
           <div className="container" style={{ maxWidth: 1120, display: "flex", flexDirection: "column", gap: 40 }}>
             <div className="section-head">
               <p className="eyebrow">How the Hub works</p>

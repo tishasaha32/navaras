@@ -11,6 +11,7 @@ import { THEKAS, ThekaPlayer, loadSollu, loadTheka, solluRecital, thekaBpm, thek
 import HandGesture from "./HandGesture";
 import FeetStage, { FootChart, beatLabel, stepsOf } from "./FeetStage";
 import HandStage from "./HandStage";
+import TalaSoon from "./TalaSoon";
 
 /** Systems whose talas are shown; the rest show "coming soon" until theirs are added. Odissi's talas are
  * written below but hidden for now: add "odissi" here to show them again. */
@@ -760,6 +761,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   });
   const hasBols = Boolean(tala?.bols.some(Boolean));
 
+  if (system && !READY.includes(system)) return <TalaSoon system={system} />;
+
   return (
     <div ref={root} className="metronome" role="group" aria-label="Tala metronome">
       <div className="metronome__steps">
@@ -882,11 +885,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         )}
       </div>
 
-      {system && !READY.includes(system) ? (
-        <p className="metronome__status" data-soon>
-          {MUSIC_SYSTEMS.find((m) => m.value === system)?.label} talas are coming soon.
-        </p>
-      ) : !tala ? (
+      {!tala ? (
         <p className="metronome__status">
           {(system === "carnatic" || system === "odissi") && family === "suladi"
             ? "Choose a Jati and a Tala to start."

@@ -285,18 +285,19 @@ export function LoginShapes() {
       <span className="skel skel--title-sm" style={{ height: 36 }} />
       <Lines n={2} />
       <span className="skel" style={{ height: 54, borderRadius: 999 }} />
+      <Lines n={2} />
     </div>
   );
 }
 
 function Login() {
   return (
-    <section className="hero-section" style={{ padding: "clamp(56px, 10vw, 104px) clamp(16px, 5vw, 32px) clamp(64px, 10vw, 120px)" }}>
+    <section className="hero-section auth-page">
       <Toran />
       <div className="auth-shell">
         <div className="auth-aside page-skel--dark">
-          <span className="skel skel--title" />
-          <Lines n={5} />
+          <span className="skel skel--title-sm" style={{ height: 34 }} />
+          <span className="skel rasa__lotus" style={{ aspectRatio: 1, borderRadius: "50%" }} />
         </div>
         <div className="auth-form">
           <LoginShapes />
