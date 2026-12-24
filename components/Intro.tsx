@@ -13,7 +13,7 @@ const PETALS = Array.from({ length: 9 }, (_, i) => COLOURS[i % COLOURS.length]);
  */
 function play() {
   const KEY = "navaras:intro";
-  const OPEN_AT = 2100; // when the curtains start to part, as in app/globals.css
+  const OPEN_AT = 3000; // when the curtains start to part, as in app/globals.css
   const root = document.documentElement;
   try {
     if (location.pathname !== "/" || location.hash || sessionStorage.getItem(KEY)) return;

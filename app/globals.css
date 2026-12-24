@@ -1058,10 +1058,13 @@ button {
 .skel--button { width: 190px; height: 54px; border-radius: 999px; }
 .skel--arch { flex: 0 1 380px; width: 380px; max-width: 100%; aspect-ratio: 2 / 3; border-radius: 999px 999px 18px 18px; }
 .skel--media { width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; }
+.skel--wide { width: 100%; aspect-ratio: 16 / 9; border-radius: 0; }
+.skel--row { width: 100%; height: 54px; border-radius: 14px; }
 .page-skel {
   animation: page-skel-in 0.3s ease 0.15s both;
 }
 .page-skel__hero {
+  position: relative;
   padding: clamp(48px, 6vw, 84px) clamp(16px, 5vw, 32px);
   background: var(--cream);
 }
@@ -1098,6 +1101,14 @@ button {
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--ivory);
+}
+.page-skel__login { width: 400px; max-width: 100%; height: 270px; border-radius: 22px; }
+.page-skel__current { flex: 999 1 560px; min-height: 280px; border-radius: 26px; }
+.page-skel__chart { flex: 1 1 420px; min-height: 260px; border-radius: 20px; }
+/* On maroon: deep shapes and a fainter light. */
+.page-skel .page-skel--dark {
+  --skel: rgba(255, 255, 255, 0.1);
+  --shimmer: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0) 70%);
 }
 @keyframes page-skel-in {
   from { opacity: 0; }
@@ -6747,6 +6758,21 @@ button.metronome__hand[data-active] {
 html[data-moving] {
   overflow-x: clip;
 }
+/* The shapes of a page that is taking its time, over the old page and under the header. */
+.page-cover {
+  position: fixed;
+  inset: var(--header-h) 0 0;
+  z-index: 45;
+  overflow: hidden;
+  background: var(--cream);
+  box-shadow: 0 0 40px rgba(59, 29, 18, 0.25);
+}
+.page-cover .page-skel {
+  animation: none;
+}
+.page-skel .sec-over__media {
+  background: var(--shimmer) 0 0 / 220% 100% no-repeat, var(--skel);
+}
 .page-progress {
   position: fixed;
   top: 0;
@@ -6767,9 +6793,160 @@ html[data-moving] {
   transition: transform 8s cubic-bezier(0.1, 0.7, 0.2, 1);
 }
 
+/*
+ * The browser holds a picture of the old page and moves it with the new one. On a computer the new
+ * page glides in as the old fades; on a phone it covers the whole screen, as a phone's own apps do.
+ * html[data-nav] says which way, and is there only while it happens.
+ */
+html[data-nav] {
+  --nav-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --nav-near: 4vw;
+  --nav-far: 12vw;
+  --nav-fade: 0;
+  --nav-out: 0;
+}
+@media (max-width: 900px) {
+  html[data-nav] {
+    --nav-near: 30vw;
+    --nav-far: 100vw;
+    --nav-fade: 1;
+    --nav-out: 0.4;
+  }
+}
+html[data-nav] .site-header {
+  view-transition-name: site-header;
+}
+html::view-transition {
+  background: var(--cream);
+  pointer-events: none;
+}
+html::view-transition-image-pair(root) {
+  isolation: auto;
+}
+html::view-transition-old(root),
+html::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: 0.46s var(--nav-ease) both;
+}
+html[data-nav="forward"]::view-transition-old(root) {
+  animation-name: nav-out-near;
+}
+html[data-nav="forward"]::view-transition-new(root) {
+  animation-name: nav-in-far;
+  box-shadow: 0 0 40px rgba(59, 29, 18, 0.25);
+}
+html[data-nav="back"]::view-transition-old(root) {
+  z-index: 1;
+  animation-name: nav-out-far;
+  box-shadow: 0 0 40px rgba(59, 29, 18, 0.25);
+}
+html[data-nav="back"]::view-transition-new(root) {
+  animation-name: nav-in-near;
+}
+/* On a computer the old page is gone before the new one is solid, so their words never mix. */
+@keyframes nav-out-near {
+  35%, to { opacity: var(--nav-out); }
+  to { transform: translateX(calc(var(--nav-near) * -1)); }
+}
+@keyframes nav-in-near {
+  from { opacity: var(--nav-out); transform: translateX(calc(var(--nav-near) * -1)); }
+  20% { opacity: var(--nav-out); }
+  60% { opacity: 1; }
+}
+@keyframes nav-out-far {
+  35%, to { opacity: var(--nav-fade); }
+  to { transform: translateX(var(--nav-far)); }
+}
+@keyframes nav-in-far {
+  from { opacity: var(--nav-fade); transform: translateX(var(--nav-far)); }
+  20% { opacity: var(--nav-fade); }
+  60% { opacity: 1; }
+}
+/* What both pages have stays put: the header, and beside a lesson the list of chapters. */
+html::view-transition-group(site-header) {
+  z-index: 3;
+}
+@media (min-width: 1040px) {
+  html[data-nav] main .reader-aside {
+    view-transition-name: reader-aside;
+  }
+  html::view-transition-group(reader-aside) {
+    z-index: 2;
+  }
+}
+html::view-transition-old(site-header),
+html::view-transition-old(reader-aside) {
+  display: none;
+}
+html::view-transition-new(site-header),
+html::view-transition-new(reader-aside) {
+  animation: none;
+}
+/* Only one of the pages has the list: it fades. */
+html::view-transition-old(reader-aside):only-child {
+  display: block;
+}
+html::view-transition-new(reader-aside):only-child {
+  animation: page-skel-in 0.3s ease 0.1s both;
+}
+/* A section's picture grows out of its card. */
+html::view-transition-group(section-picture) {
+  z-index: 2;
+  overflow: clip;
+  border-radius: 18px;
+  animation-duration: 0.46s;
+  animation-timing-function: var(--nav-ease);
+}
+html::view-transition-old(section-picture),
+html::view-transition-new(section-picture) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Pressing something gives a little, as in an app. */
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.sec-tile:active,
+.ml-item:active,
+.home-more__item:active,
+.hero-float:active {
+  scale: 0.98;
+}
+.ml-item {
+  transition: scale 0.15s ease;
+}
+/* The Hub's login or carry-on card comes once it's known who is reading. */
+.hub-login-card,
+.hub-continue {
+  animation: hub-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes hub-card-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:active {
+    transform: none;
+  }
+  .sec-tile:active,
+  .ml-item:active,
+  .home-more__item:active,
+  .hero-float:active {
+    scale: none;
+  }
+  .hub-login-card,
+  .hub-continue {
+    animation: none;
+  }
+}
+
 /* ---------- The home page's opening (components/Intro.tsx) ---------- */
 
-/* Shown only while html has data-intro. The curtains part at 2.1s: OPEN_AT in the component. */
+/* Shown only while html has data-intro. The curtains part at 3s: OPEN_AT in the component. */
 .intro {
   display: none;
 }
@@ -6780,7 +6957,7 @@ html[data-intro] .intro {
   display: block;
   overflow: hidden;
   touch-action: none;
-  animation: intro-end 3.3s linear both;
+  animation: intro-end 4.2s linear both;
 }
 /* Folds of cloth, a hem of gold where the two halves meet. */
 .intro__curtain {
@@ -6796,13 +6973,13 @@ html[data-intro] .intro {
   left: 0;
   border-right: 2px solid var(--gold);
   transform-origin: 0 50%;
-  animation: intro-part-left 1.1s cubic-bezier(0.7, 0, 0.2, 1) 2.1s both;
+  animation: intro-part-left 1.1s cubic-bezier(0.7, 0, 0.2, 1) 3s both;
 }
 .intro__curtain--right {
   right: 0;
   border-left: 2px solid var(--gold);
   transform-origin: 100% 50%;
-  animation: intro-part-right 1.1s cubic-bezier(0.7, 0, 0.2, 1) 2.1s both;
+  animation: intro-part-right 1.1s cubic-bezier(0.7, 0, 0.2, 1) 3s both;
 }
 .intro__stage {
   position: absolute;
@@ -6813,7 +6990,7 @@ html[data-intro] .intro {
   justify-content: center;
   gap: 18px;
   background: radial-gradient(circle at 50% 44%, rgba(242, 196, 109, 0.3), rgba(242, 196, 109, 0) 46%);
-  animation: intro-leave 0.4s ease-in 1.95s both;
+  animation: intro-leave 0.4s ease-in 2.85s both;
 }
 .intro__lotus {
   position: relative;
@@ -6826,13 +7003,13 @@ html[data-intro] .intro {
   position: absolute;
   width: 230%;
   max-width: none;
-  animation: intro-mandala 2.4s ease-out both;
+  animation: intro-mandala 3.4s ease-out both;
 }
 .intro__petals {
   position: absolute;
   inset: 0;
   overflow: visible;
-  animation: intro-turn 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: intro-turn 3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .intro__petals path {
   stroke: var(--gold-soft);
@@ -6875,13 +7052,13 @@ html[data-intro] .intro {
 }
 /* The hero comes on stage as the curtains part. */
 html[data-intro] .hero__copy > * {
-  animation: intro-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 2.45s both;
+  animation: intro-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 3.35s both;
 }
 html[data-intro] .hero__copy > :nth-child(n + 3) {
-  animation-delay: 2.55s;
+  animation-delay: 3.45s;
 }
 html[data-intro] .hero__visual {
-  animation: intro-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 2.45s both;
+  animation: intro-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 3.35s both;
 }
 /* Lasts as long as the whole opening; its end removes it. */
 @keyframes intro-end {

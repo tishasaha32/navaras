@@ -50,7 +50,8 @@ export default function MainHeader({ links, more }: { links: NavLink[]; more?: {
   return (
     <Header
       links={links}
-      more={more}
+      // The other services are offered on the home page only. Everywhere else the menu keeps to learning.
+      more={pathname === "/" ? more : undefined}
       cta={signedIn === false ? { href: loginHref(pathname), label: "Log in" } : undefined}
       onSignOut={signedIn ? () => void signOut() : undefined}
       showAdmin={admin}

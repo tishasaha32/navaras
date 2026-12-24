@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { HUB_PATH } from "@/lib/content/hub";
 import { LearnerError, useLearner } from "./LearnerProvider";
+import { LoginShapes } from "@/components/PageSkeleton";
 
 /** Only allow returning to pages on this site. */
 function safeNext(next: string | null) {
@@ -46,7 +47,11 @@ export default function AuthPanel() {
   };
 
   // Someone already logged in is on their way to `next`; never offer them the login options.
-  if (!ready || learner) return <div className="auth-form" aria-busy="true" />;
+  if (!ready || learner) return (
+    <div className="auth-form">
+      <LoginShapes />
+    </div>
+  );
 
   return (
     <div className="auth-form">
