@@ -33,7 +33,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${eczar.variable} ${mukta.variable}`}>
+    // components/Intro.tsx marks <html> before React starts.
+    <html lang="en" className={`${eczar.variable} ${mukta.variable}`} suppressHydrationWarning>
       <body>
         <MediaLoading />
         {children}
