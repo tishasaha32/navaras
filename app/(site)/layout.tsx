@@ -1,5 +1,6 @@
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import Footer from "@/components/Footer";
+import InstallApp from "@/components/InstallApp";
 import { section } from "@/lib/content/pages";
 import { getLive, isPreviewing } from "@/lib/content/store";
 
@@ -10,6 +11,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
   return (
     <>
       <FirebaseAnalytics />
+      <InstallApp />
       {preview && (
         <div className="preview-bar" role="status">
           Previewing saved drafts — visitors don’t see these changes yet.

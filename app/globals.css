@@ -5218,6 +5218,95 @@ body:has(.reader) .site-footer {
   }
 }
 
+/* Install pop-up: Navaras as an app, offered on phones over a dimmed page (components/InstallApp.tsx). */
+.install-pop {
+  width: min(440px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto auto calc(12px + env(safe-area-inset-bottom));
+  padding: 0;
+  border: 2px solid var(--gold);
+  border-radius: 22px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 0 0 0 5px rgba(242, 196, 109, 0.4), 0 18px 48px rgba(60, 20, 28, 0.4);
+}
+.install-pop[open] {
+  animation: install-pop-in 0.32s ease-out;
+}
+.install-pop::backdrop {
+  background: rgba(59, 29, 18, 0.6);
+}
+@keyframes install-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+.install-pop__card {
+  position: relative;
+  padding: 22px 20px 20px;
+}
+.install-pop__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.install-pop__icon {
+  flex: none;
+  border: 1px solid var(--line-gold);
+  border-radius: 16px;
+}
+.install-pop .practice-pop__title {
+  margin-bottom: 0;
+}
+.install-pop .practice-pop__actions .btn {
+  flex: 1 1 auto;
+}
+.install-pop__steps {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--sand);
+  list-style: none;
+  counter-reset: step;
+}
+.install-pop__steps li {
+  display: flex;
+  gap: 10px;
+  counter-increment: step;
+}
+.install-pop__steps li::before {
+  content: counter(step);
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--rose);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+.install-pop__steps svg {
+  vertical-align: -3px;
+  color: var(--rose);
+}
+.install-btn {
+  position: relative;
+  display: flex;
+  margin: 0 auto 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .install-pop[open] {
+    animation: none;
+  }
+}
+
 @media (max-width: 640px) {
   .abh-stats {
     gap: 10px;

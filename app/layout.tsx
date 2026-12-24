@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Eczar, Mukta } from "next/font/google";
 import MediaLoading from "@/components/MediaLoading";
 import { SITE_NAME, SITE_URL, ogImage } from "@/lib/seo";
@@ -29,7 +29,11 @@ export const metadata: Metadata = {
     "Learn the Natyashastra and the theory of Indian classical dance in simple words, and practise every Hindustani and Carnatic tala with a free metronome.",
   openGraph: { siteName: SITE_NAME, locale: "en_IN", type: "website", images: [ogImage("home")] },
   twitter: { card: "summary_large_image", images: ["/og/home"] },
+  // The name under the icon on an iPhone's home screen (Android reads app/manifest.ts).
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#fffbf3" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
