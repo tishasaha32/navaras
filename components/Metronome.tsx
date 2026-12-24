@@ -12,8 +12,9 @@ import HandGesture from "./HandGesture";
 import FeetStage, { FootChart, beatLabel, stepsOf } from "./FeetStage";
 import HandStage from "./HandStage";
 
-/** Systems whose talas are written below; the rest show "coming soon" until theirs are added. */
-const READY: MusicSystem[] = ["hindustani", "carnatic", "odissi", "simple"];
+/** Systems whose talas are shown; the rest show "coming soon" until theirs are added. Odissi's talas are
+ * written below but hidden for now: add "odissi" here to show them again. */
+const READY: MusicSystem[] = ["hindustani", "carnatic", "simple"];
 
 type Tala = {
   name: string;
@@ -504,6 +505,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               : null;
   /** Odissi's Sapta talas have no sollu, so they are kept with hand claps only, for now. */
   const saptaOdissi = system === "odissi" && family === "suladi";
+  /** Odissi's choices show only while Odissi is ready. */
+  const odissiShown = system === "odissi" && READY.includes("odissi");
   /** Odissi's traditional talas are kept by tali and khali, its Sapta talas by angas, as in Carnatic. */
   const handSystem = system === "carnatic" || saptaOdissi ? "carnatic" : "hindustani";
   const talaKey = tala ? `${tala.name}|${tala.hands.length}` : "";
@@ -846,7 +849,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           </>
         )}
 
-        {system === "odissi" && (
+        {odissiShown && (
           <Choice<Family>
             label="Tala family"
             value={family === "chapu" || family === "gati" ? null : family}
@@ -858,7 +861,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           />
         )}
 
-        {system === "odissi" && family === "traditional" && (
+        {odissiShown && family === "traditional" && (
           <label className="metronome__step metronome__pick">
             <span className="metronome__step-label">Tala</span>
             <select value={odissiIndex ?? ""} onChange={(e) => setOdissiIndex(Number(e.target.value))}>
@@ -871,7 +874,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
           </label>
         )}
 
-        {system === "odissi" && family === "suladi" && (
+        {odissiShown && family === "suladi" && (
           <>
             <Choice label="Jati" value={jatiIndex} onChange={setJatiIndex} options={ODISSI_JATIS.map((j, i) => ({ value: i, label: j, sub: `Laghu of ${JATIS[i].count}` }))} />
             <Choice label="Tala" value={suladiIndex} onChange={setSuladiIndex} options={SULADI.map((t, i) => ({ value: i, label: ODISSI_SAPTA[i], sub: odissiSymbols(t.angas) }))} />
