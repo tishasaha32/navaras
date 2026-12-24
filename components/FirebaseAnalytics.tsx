@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { startAnalytics } from "@/lib/analytics";
 
-/** Starts Google Analytics. Firebase is loaded here on demand so it stays out of the pages' main bundle. */
+/** Starts Google Analytics (lib/analytics.ts). */
 export default function FirebaseAnalytics() {
   useEffect(() => {
-    void (async () => {
-      const [{ app }, { getAnalytics, isSupported }] = await Promise.all([import("@/lib/firebase"), import("firebase/analytics")]);
-      if (await isSupported()) getAnalytics(app);
-    })();
+    startAnalytics().catch(() => {});
   }, []);
   return null;
 }

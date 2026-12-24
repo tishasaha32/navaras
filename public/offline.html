@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#fbf3e4" />
+    <title>You’re offline — Navaras</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #fbf3e4;
+        color: #74503a;
+        font: 17px/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        color: #5e1a26;
+        font: 600 30px/1.2 Georgia, serif;
+      }
+      p {
+        max-width: 340px;
+        margin: 0;
+      }
+      button {
+        min-height: 48px;
+        margin-top: 8px;
+        padding: 0 28px;
+        border: 0;
+        border-radius: 999px;
+        background: #b8325a;
+        color: #fffbf3;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <img src="/icons/icon-192.png" alt="Navaras" width="112" height="112" />
+    <h1>You’re offline</h1>
+    <p>Navaras needs the internet for this page. It will open again as soon as you’re connected.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <script>
+      addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>
