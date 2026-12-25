@@ -380,6 +380,19 @@ const maxBpm = (speed: number, tala: Tala | null, voice: Voice) => Math.floor(ma
 /** The tempo Gati is held at. */
 const GATI_BPM = 40;
 
+/**
+ * How loud a round's first bol is, and the rest, on the drum and in the voice. At a laykari the theka
+ * comes round several times in a cycle, so its first bol stands out more there, to hear each round begin;
+ * all are a little softer, to leave room for the clap, and softer again when drum and voice sound together.
+ */
+const WEIGHT = {
+  plain: { drum: [1.15, 0.95], voice: [1, 1] },
+  laykari: { drum: [1.15, 0.58], voice: [0, 0] },
+  recited: { drum: [0.84, 0.42], voice: [0.58, 0.38] },
+};
+/** Dhamaar begins on a soft, dry ka, so its first bol is lifted further to stand out as the others' do. */
+const FIRST_LIFT: Record<string, number> = { Dhamaar: 1.6 };
+
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_S = 0.2;
 
@@ -606,11 +619,11 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [chosenSystem, setSystem] = useState<MusicSystem | null>(null);
   const system = fixedSystem ?? chosenSystem;
   const [hIndex, setHIndex] = useState<number | null>(() => HINDUSTANI.findIndex((t) => t.name === "Teentaal"));
-  // Carnatic starts on Suladi Sapta tala, Chaturasra jati, Triputa: Adi tala.
+  // Carnatic starts on Suladi Sapta tala, Chaturasra jati, Triputa: Adi tala. Its Chapu talas start on Misra Chapu.
   // Odissi starts on its traditional talas.
   const [family, setFamily] = useState<Family | null>(fixedSystem === "odissi" ? "traditional" : "suladi");
   const [odissiIndex, setOdissiIndex] = useState<number | null>(() => ODISSI.findIndex((t) => t.name === "Ekatali"));
-  const [chapuIndex, setChapuIndex] = useState<number | null>(null);
+  const [chapuIndex, setChapuIndex] = useState<number | null>(() => CHAPU.findIndex((t) => t.name.startsWith("Misra")));
   const [jatiIndex, setJatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Chaturasra"));
   const [suladiIndex, setSuladiIndex] = useState<number | null>(() => SULADI.findIndex((t) => t.name === "Triputa"));
   const [gatiIndex, setGatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Tisra"));
@@ -624,6 +637,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const isChapu = system === "carnatic" && family === "chapu";
   /** What to hear: the theka or sollu on its drum, or the hand actions (clap, finger, wave). */
   const [voice, setVoice] = useState<Voice>("drum");
+  /** At a laykari, a clap on every beat under the bols, so the two can be told apart. */
+  const [clapOn, setClapOn] = useState(true);
   const [playing, setPlaying] = useState(false);
   /** Between Play being pressed and the first beat, while the recordings load. */
   const [starting, setStarting] = useState(false);
@@ -654,6 +669,9 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   /** The speed being played, and its bols to a beat. */
   const speedNow = kalas ? kalas[kalaNow] : chosen;
   const speed = isChapu ? speedNow.value / 2 : speedNow.value;
+
+  /** Whether the bols run at another pace than the beat (or will, in all three). */
+  const offBeat = kalas !== null || speed !== 1;
 
   /** Whether Tatkar or Padhant is chosen and this tala has a recorded theka to recite. */
   const thekaOn = (tala: Tala | null) => system === "hindustani" && recitesTheka(voice) && Boolean(tala && THEKAS[tala.name]);
@@ -721,13 +739,15 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   /** In Gati the whole sollu is recited inside every beat, one syllable to each part of the beat. */
   const gatiParts = system === "carnatic" && family === "gati" && gatiIndex !== null ? JATIS[gatiIndex].count : 0;
   const solluOn = system === "carnatic" && voice === "sollu" && sollu !== null;
-  const live = useRef({ tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan });
-  live.current = { tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan };
+  const live = useRef({ tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan, offBeat, clapOn });
+  live.current = { tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan, offBeat, clapOn };
 
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
   /** The recorded theka under Tatkar. */
   const theka = useRef<ThekaPlayer | null>(null);
+  /** Where the steady claps go, so that Stop cuts any still to come. */
+  const claps = useRef<GainNode | null>(null);
   const timer = useRef<number>(0);
   const frame = useRef<number>(0);
   // `n` counts beats from Sam, across cycles, so the bols can run at their own laya over the beats.
@@ -741,6 +761,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const stop = () => {
     theka.current?.stop();
     if (audio.current) stopDrum(audio.current);
+    claps.current?.disconnect();
+    claps.current = null;
     const played = playedFrom.current ? Date.now() - playedFrom.current : 0;
     playedFrom.current = 0;
     if (played > 0) {
@@ -757,7 +779,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   };
 
   /** A short burst of white noise, shaped by a filter: the body of the clap and wave sounds. */
-  const noise = (ctx: AudioContext, time: number, { type, freq, q, peak, attack, decay }: { type: BiquadFilterType; freq: number; q: number; peak: number; attack: number; decay: number }) => {
+  const noise = (ctx: AudioContext, time: number, out: AudioNode, { type, freq, q, peak, attack, decay }: { type: BiquadFilterType; freq: number; q: number; peak: number; attack: number; decay: number }) => {
     const length = Math.ceil(ctx.sampleRate * (attack + decay + 0.02));
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -772,7 +794,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(peak, time + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + attack + decay);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(out);
     src.start(time);
     src.stop(time + attack + decay + 0.02);
   };
@@ -797,7 +819,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     if (hand === "Clap") {
       // Sam is the same thud, a little fuller and longer.
       tone(ctx, time, sam ? 200 : 180, sam ? 0.8 : 0.6, sam ? 0.2 : 0.16, "sine", 110);
-      noise(ctx, time, { type: "lowpass", freq: 380, q: 0.7, peak: 0.12, attack: 0.002, decay: 0.06 });
+      noise(ctx, time, ctx.destination, { type: "lowpass", freq: 380, q: 0.7, peak: 0.12, attack: 0.002, decay: 0.06 });
     } else if (hand === "Wave") {
       tone(ctx, time, 1100, sam ? 0.16 : 0.12, 0.04, "triangle");
     } else if (hand !== "Pause") {
@@ -805,10 +827,20 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     }
   };
 
+  /**
+   * The steady clap under a laykari: two palms, dry and short, pitched above most of
+   * the drum and the voice so that it is heard through them. Fuller on Sam.
+   */
+  const steadyClap = (ctx: AudioContext, time: number, out: AudioNode, sam: boolean) => {
+    const peak = sam ? 0.75 : 0.62;
+    noise(ctx, time, out, { type: "bandpass", freq: 2600, q: 0.9, peak: peak * 0.7, attack: 0.001, decay: 0.012 });
+    noise(ctx, time + 0.011, out, { type: "bandpass", freq: 2300, q: 0.9, peak, attack: 0.001, decay: sam ? 0.13 : 0.08 });
+  };
+
   /** A normal metronome click: a short, bright tick, higher on the accented first beat. */
   const click = (ctx: AudioContext, time: number, accent: boolean) => {
     tone(ctx, time, accent ? 1760 : 1320, accent ? 0.5 : 0.35, 0.05, "sine");
-    noise(ctx, time, { type: "highpass", freq: 3000, q: 0.7, peak: accent ? 0.12 : 0.08, attack: 0.001, decay: 0.015 });
+    noise(ctx, time, ctx.destination, { type: "highpass", freq: 3000, q: 0.7, peak: accent ? 0.12 : 0.08, attack: 0.001, decay: 0.015 });
   };
 
   const start = async () => {
@@ -828,11 +860,14 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     }
     theka.current?.stop();
     theka.current = new ThekaPlayer(ctx);
+    claps.current?.disconnect();
+    claps.current = ctx.createGain();
+    claps.current.connect(ctx.destination);
     next.current = { time: ctx.currentTime + 0.15, beat: 0, cycle: 1, n: 0 };
     queue.current = [];
 
     const schedule = () => {
-      const { tala, bpm, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan } = live.current;
+      const { tala, bpm, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan, offBeat, clapOn } = live.current;
       if (!tala) return;
       const total = tala.hands.length;
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
@@ -858,15 +893,19 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         if (recital && gatiParts) for (let k = 0; k < gatiParts; k++) theka.current?.beat(recital, k, start + (k * beatS) / gatiParts, beatS / gatiParts);
         // The bols at their laya: bol p falls p / speed beats after Sam, each lasting 1 / speed of a beat.
         const slotS = beatS / speed;
+        const weight = !offBeat ? WEIGHT.plain : recital ? WEIGHT.recited : WEIGHT.laykari;
+        const lift = (offBeat && FIRST_LIFT[tala.name]) || 1;
         for (let p = Math.ceil(n * speed - 1e-9); p < (n + 1) * speed - 1e-9; p++) {
           const at = start + (p / speed - n) * beatS;
           const i = p % total;
           if (plainClick) click(ctx, at, i === 0 && total > 1);
-          else if (bolVoice && tala.bols[i] !== REST && tala.bols[i]) playBol(ctx, drum, tala.bols[i], at, slotS, i === 0);
+          else if (bolVoice && tala.bols[i] !== REST && tala.bols[i]) playBol(ctx, drum, tala.bols[i], at, slotS, i === 0 ? weight.drum[0] * lift : weight.drum[1]);
           // The voice after the drum, so that shortening a syllable never holds a stroke up.
-          if (recital && !gatiParts) theka.current?.beat(recital, i, at, slotS);
+          if (recital && !gatiParts) theka.current?.beat(recital, i, at, slotS, i === 0 ? weight.voice[0] * lift : weight.voice[1]);
           queue.current.push({ time: at, bol: i, pos: p % (total * speed * cyclesWritten(speed)) });
         }
+        // At a laykari the bols leave the beat, so a clap keeps it under them.
+        if (offBeat && clapOn && bolVoice && claps.current) steadyClap(ctx, start, claps.current, b === 0);
         // Hand claps keep the beat itself.
         if (!plainClick && !bolVoice && tala.bols[b] !== REST) sound(ctx, start, tala.hands[b], b === 0);
         for (let k = 0; k < gatiParts; k++) queue.current.push({ time: start + (k * beatS) / gatiParts, gatiPos: b * gatiParts + k });
@@ -1294,6 +1333,13 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               )}
             </div>
           </div>
+
+          {offBeat && drum && voice !== "hands" && !saptaOdissi && (
+            <label className="metronome__clap">
+              <input type="checkbox" checked={clapOn} disabled={locked} onChange={(e) => setClapOn(e.target.checked)} />
+              Clap on every beat
+            </label>
+          )}
 
           {fixedTempo && <p className="metronome__status">Gati is practised at a steady {GATI_BPM} beats a minute, so every beat has room for its whole sollu.</p>}
 

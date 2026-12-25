@@ -286,7 +286,7 @@ export class ThekaPlayer {
    * at its natural speed, or shortened as much as its room needs: however fast the laya, it is always
    * recited. Returns false when no recording is ready.
    */
-  beat(list: Recital[], beatIndex: number, time: number, beatS: number): boolean {
+  beat(list: Recital[], beatIndex: number, time: number, beatS: number, volume = 1): boolean {
     // Decided at each sam, so the recording never changes part-way through a cycle; on the first beat
     // after the voice is picked, so it joins from that beat's syllable rather than waiting for sam;
     // and on the next beat when the tala changes.
@@ -297,7 +297,7 @@ export class ThekaPlayer {
     const recital = this.cycle;
     if (!recital?.cuts[beatIndex] || !list.includes(recital)) return false;
     const played = this.clips(recital, beatIndex, beatS);
-    played.forEach((clip, k) => clip && this.play(clip, time + (k * beatS) / played.length));
+    played.forEach((clip, k) => clip && this.play(clip, time + (k * beatS) / played.length, volume));
     // The next beat's syllables are shortened now, in the time to spare, so neither they nor the drum are held up.
     window.setTimeout(() => {
       if (this.cycle === recital) this.clips(recital, (beatIndex + 1) % recital.cuts.length, beatS);
@@ -356,7 +356,7 @@ export class ThekaPlayer {
   }
 
   /** Plays a syllable so that it hits at `hit`. */
-  private play(clip: { buffer: AudioBuffer; offset: number; lead: number; length: number }, hit: number) {
+  private play(clip: { buffer: AudioBuffer; offset: number; lead: number; length: number }, hit: number, volume: number) {
     const start = hit - clip.lead;
     const end = start + clip.length;
     const at = Math.max(start, this.ctx.currentTime);
@@ -367,8 +367,8 @@ export class ThekaPlayer {
     source.connect(gain).connect(this.ctx.destination);
     const fade = Math.min(FADE, clip.length / 4);
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(1, at + FADE_IN);
-    gain.gain.setValueAtTime(1, Math.max(at + FADE_IN, end - fade));
+    gain.gain.linearRampToValueAtTime(volume, at + FADE_IN);
+    gain.gain.setValueAtTime(volume, Math.max(at + FADE_IN, end - fade));
     gain.gain.linearRampToValueAtTime(0, Math.max(at + FADE_IN + 0.001, end));
     source.start(at, clip.offset + at - start, end - at + 0.005);
     const node = { source, gain };

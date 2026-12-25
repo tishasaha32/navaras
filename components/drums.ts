@@ -320,9 +320,8 @@ export function stopDrum(ctx: AudioContext) {
  * "dhīdhī" two, "tirakiṭa" four. A stroke with a recording plays the recording. Sam is played a
  * little stronger.
  */
-export function playBol(ctx: AudioContext, drum: Drum, bol: string, time: number, beatS: number, sam: boolean) {
+export function playBol(ctx: AudioContext, drum: Drum, bol: string, time: number, beatS: number, v: number) {
   const o: Out = { ctx, out: bus(ctx) };
-  const v = sam ? 1.15 : 0.95;
   const store = recordings.get(ctx);
   const play = (sample: string, at: number, synth: () => void) => {
     const rec = store?.get(`${drum}/${sample}`);

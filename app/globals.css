@@ -6778,6 +6778,28 @@ button.metronome__hand:disabled {
 }
 
 /* All three kalas: each kala's name beside its own line of sollus, or over it on a phone. */
+/* Under the player at a laykari: whether a clap keeps the beat below the bols. */
+.metronome__clap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 40px;
+  margin: 4px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.metronome__clap input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--maroon);
+}
+.metronome__clap:has(:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
 .metronome__kala {
   display: block;
   color: var(--rose-deep);
