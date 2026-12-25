@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import StagePanel from "./StagePanel";
 
 /**
  * Kathak tatkar in 3D: two feet with ghungroo, striking the floor on each beat as the footwork says.
@@ -527,6 +528,7 @@ export function FootChart({ steps, groups, marks, bols, beat, selected, onSelect
                     data-pause={(single && !st.foot) || undefined}
                     aria-pressed={selected === b}
                     aria-label={`Beat ${b + 1}, ${bols[b] ?? ""}: ${strikes.map((s) => (s.foot ? `${footName(s)} ${s.heel ? "heel" : "foot"}` : "pause")).join(", ")}. Show it in 3D`}
+                    disabled={selected === null}
                     onClick={() => onSelect(b)}
                   >
                     {single ? (
@@ -554,8 +556,9 @@ export function FootChart({ steps, groups, marks, bols, beat, selected, onSelect
 export default function FeetStage({
   steps,
   groups,
-  marks,
   beat,
+  count,
+  bol,
   playing,
   beatSeconds,
   selected,
@@ -563,8 +566,12 @@ export default function FeetStage({
 }: {
   steps: Beat[];
   groups: number[];
-  marks: string[];
+  /** The step being danced: the feet dance the bols, which at a laykari run ahead of the beats. */
   beat: number;
+  /** The beat of the tala, for the count beside the feet. */
+  count: number;
+  /** The bol to show beside the feet: the one sounding, or the picked beat's. */
+  bol: string;
   playing: boolean;
   beatSeconds: number;
   selected: number;
@@ -624,11 +631,10 @@ export default function FeetStage({
 
   const n = steps.length;
   const shown = playing && beat >= 0 ? beat : selected;
-  const now = howTo(steps[shown], shown === 0);
+  const counted = playing && count >= 0 ? count : selected;
   let g = 0;
-  for (let at = 0; g < groups.length && at + groups[g] <= selected; g++) at += groups[g];
-  const mark = marks[g] ?? "";
-  const how = howTo(steps[selected], selected === 0);
+  for (let at = 0; g < groups.length && at + groups[g] <= counted; g++) at += groups[g];
+  const how = howTo(steps[shown], shown === 0);
 
   return (
     <div className="hand-stage feet-stage" data-playing={playing || undefined}>
@@ -649,30 +655,18 @@ export default function FeetStage({
         )}
       </div>
 
-      <div className="hand-stage__info" data-playing={playing || undefined}>
-        <p className="hand-stage__now">{now.title}</p>
-        <div className="hand-stage__detail" aria-live="polite">
-          <span className="hand-stage__beat">
-            Beat {selected + 1} of {n} · Vibhag {g + 1}
-            {mark && ` (${mark === "X" ? "sam" : mark === "0" ? "khali" : `tali ${mark}`})`}
-          </span>
-          <h3 className="hand-stage__title">{how.title}</h3>
-          <p className="hand-stage__text">{how.text}</p>
-          <div className="hand-stage__nav">
-            <button type="button" onClick={() => onSelect((selected - 1 + n) % n)} disabled={playing} aria-label="Previous beat">
-              ‹ Beat
-            </button>
-            <button type="button" onClick={() => onSelect((selected + 1) % n)} disabled={playing} aria-label="Next beat">
-              Beat ›
-            </button>
-            <label className="hand-stage__slow">
-              <input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} />
-              Slow motion
-            </label>
-          </div>
-          <p className="hand-stage__tip">Step through the beats with ‹ Beat ›, or pick one in the footwork chart below. Press Play and the feet keep the tala with the theka.</p>
-        </div>
-      </div>
+      <StagePanel
+        beat={counted}
+        total={n}
+        section={`Vibhag ${g + 1}`}
+        bol={bol}
+        move={how.title}
+        how={how.text}
+        playing={playing}
+        slow={slow}
+        onSlow={setSlow}
+        onStep={(by) => onSelect((selected + by + n) % n)}
+      />
     </div>
   );
 }

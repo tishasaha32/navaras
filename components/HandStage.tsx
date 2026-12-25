@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import HandGesture from "./HandGesture";
+import StagePanel from "./StagePanel";
 
 /**
  * Two 3D hands that show how to keep a tala. Hindustani: the clap (tali) of the right hand onto the
@@ -758,6 +759,7 @@ export default function HandStage({
   groups,
   marks,
   beat,
+  bol,
   playing,
   beatSeconds,
   selected,
@@ -769,6 +771,8 @@ export default function HandStage({
   groups: number[];
   marks: string[];
   beat: number;
+  /** The bol to show beside the hands: the one sounding, or the picked beat's. */
+  bol: string;
   playing: boolean;
   beatSeconds: number;
   selected: number;
@@ -821,12 +825,9 @@ export default function HandStage({
 
   const n = hands.length;
   const shown = playing && beat >= 0 ? beat : selected;
-  const now = howTo(moves[shown] ?? "", shown === 0, system);
-  // The details stay on the picked beat while playing (they're hidden then), so their height holds still.
   let g = 0;
-  for (let at = 0; g < groups.length && at + groups[g] <= selected; g++) at += groups[g];
-  const mark = marks[g] ?? "";
-  const how = howTo(moves[selected] ?? "", selected === 0, system);
+  for (let at = 0; g < groups.length && at + groups[g] <= shown; g++) at += groups[g];
+  const how = howTo(moves[shown] ?? "", shown === 0, system);
 
   return (
     // While playing, on a phone the stage sticks under the header so the hands stay in view as the beats below are read.
@@ -848,37 +849,18 @@ export default function HandStage({
         )}
       </div>
 
-      {/* While the tala plays only the move shows, big; stopped, the beat, how to do it and the controls.
-          Beside the hands both sit in the same cell, so nothing moves when Play is pressed; on a phone,
-          where they sit below the hands, the details fold away while playing to keep the card small. */}
-      <div className="hand-stage__info" data-playing={playing || undefined}>
-        <p className="hand-stage__now">{now.title}</p>
-        <div className="hand-stage__detail" aria-live="polite">
-          <span className="hand-stage__beat">
-            Beat {selected + 1} of {n}
-            {system === "carnatic"
-              ? mark && ` · ${mark}`
-              : ` · ${sectionName} ${g + 1}${mark && ` (${mark === "X" ? "sam" : mark === "0" ? "khali" : `tali ${mark}`})`}`}
-          </span>
-          <h3 className="hand-stage__title">{how.title}</h3>
-          <p className="hand-stage__text">{how.text}</p>
-          <div className="hand-stage__nav">
-            <button type="button" onClick={() => onSelect((selected - 1 + n) % n)} disabled={playing} aria-label="Previous beat">
-              ‹ Beat
-            </button>
-            <button type="button" onClick={() => onSelect((selected + 1) % n)} disabled={playing} aria-label="Next beat">
-              Beat ›
-            </button>
-            <label className="hand-stage__slow">
-              <input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} />
-              Slow motion
-            </label>
-          </div>
-          <p className="hand-stage__tip">
-            Step through the beats with ‹ Beat ›, or pick one in the hand chart below. Press Play and the hands keep the tala with you.
-          </p>
-        </div>
-      </div>
+      <StagePanel
+        beat={shown}
+        total={n}
+        section={system === "carnatic" ? (marks[g] ?? "") : `${sectionName} ${g + 1}`}
+        bol={bol}
+        move={how.title}
+        how={how.text}
+        playing={playing}
+        slow={slow}
+        onSlow={setSlow}
+        onStep={(by) => onSelect((selected + by + n) % n)}
+      />
     </div>
   );
 }

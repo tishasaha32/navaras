@@ -1,6 +1,9 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { createContext, useId, useRef, useState } from "react";
+
+/** Lets what is inside the tabs hold them still: a playing metronome locks them until it is stopped. */
+export const TabsLock = createContext<((locked: boolean) => void) | null>(null);
 
 /**
  * Tabs of any content, added in the lesson editor. Every panel stays mounted (just hidden), so
@@ -9,6 +12,7 @@ import { useId, useRef, useState } from "react";
  */
 export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; content: React.ReactNode }[]; id?: string }) {
   const [active, setActive] = useState(0);
+  const [locked, setLocked] = useState(false);
   // A given id (from the lesson text) is the same on the server and in the browser; useId is the fallback.
   const fallbackId = useId();
   const id = givenId ?? fallbackId;
@@ -21,6 +25,7 @@ export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; con
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (locked) return;
     const keys: Record<string, number> = { ArrowRight: active + 1, ArrowLeft: active - 1, Home: 0, End: tabs.length - 1 };
     if (!(e.key in keys)) return;
     e.preventDefault();
@@ -56,6 +61,7 @@ export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; con
             aria-selected={i === active}
             tabIndex={i === active ? 0 : -1}
             className="tabs__tab"
+            disabled={locked && i !== active}
             onClick={(e) => {
               setActive(i);
               // A tab that is partly out of view slides into view.
@@ -68,7 +74,7 @@ export default function Tabs({ tabs, id: givenId }: { tabs: { title: string; con
       </div>
       {tabs.map((t, i) => (
         <div key={i} role="tabpanel" id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`} className="tabs__panel" hidden={i !== active}>
-          {t.content}
+          <TabsLock.Provider value={setLocked}>{t.content}</TabsLock.Provider>
         </div>
       ))}
     </div>

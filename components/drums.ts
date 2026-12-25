@@ -291,6 +291,9 @@ export function loadDrum(ctx: AudioContext, drum: Drum): Promise<void> {
   return job;
 }
 
+/** The strokes scheduled or sounding, with when each is struck. */
+const waiting = new WeakMap<AudioContext, Set<{ src: AudioBufferSourceNode; time: number }>>();
+
 function playRecording(ctx: AudioContext, buffer: AudioBuffer, time: number, v: number) {
   const src = ctx.createBufferSource();
   src.buffer = buffer;
@@ -298,6 +301,18 @@ function playRecording(ctx: AudioContext, buffer: AudioBuffer, time: number, v: 
   g.gain.value = 0.9 * v;
   src.connect(g).connect(ctx.destination);
   src.start(time);
+  let set = waiting.get(ctx);
+  if (!set) waiting.set(ctx, (set = new Set()));
+  const stroke = { src, time };
+  set.add(stroke);
+  src.onended = () => set.delete(stroke);
+}
+
+/** Drops the strokes scheduled but not yet struck: the metronome was stopped, perhaps in the middle of a slow tirakita. */
+export function stopDrum(ctx: AudioContext) {
+  waiting.get(ctx)?.forEach(({ src, time }) => {
+    if (time > ctx.currentTime) src.stop();
+  });
 }
 
 /**
@@ -305,9 +320,8 @@ function playRecording(ctx: AudioContext, buffer: AudioBuffer, time: number, v: 
  * "dhīdhī" two, "tirakiṭa" four. A stroke with a recording plays the recording. Sam is played a
  * little stronger.
  */
-export function playBol(ctx: AudioContext, drum: Drum, bol: string, time: number, beatS: number, sam: boolean) {
+export function playBol(ctx: AudioContext, drum: Drum, bol: string, time: number, beatS: number, v: number) {
   const o: Out = { ctx, out: bus(ctx) };
-  const v = sam ? 1.15 : 0.95;
   const store = recordings.get(ctx);
   const play = (sample: string, at: number, synth: () => void) => {
     const rec = store?.get(`${drum}/${sample}`);
