@@ -18,7 +18,7 @@ const SEEN_KEY = "navaras:install-seconds";
 
 /** The opening or a page change playing, practising, watching, typing, or something already open: the pop-up waits. */
 function busy() {
-  if (document.querySelector("html[data-intro], html[data-moving], dialog[open], .practice-pop, .metronome__play[aria-pressed='true'], [aria-expanded='true']")) return true;
+  if (document.querySelector("html[data-intro], html[data-moving], dialog[open], .metronome__play[aria-pressed='true'], [aria-expanded='true']")) return true;
   if (document.activeElement?.matches("input, textarea, select, iframe, [contenteditable='true']")) return true;
   return [...document.querySelectorAll<HTMLMediaElement>("audio, video")].some((m) => !m.paused && !m.muted);
 }

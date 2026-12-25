@@ -291,6 +291,9 @@ export function loadDrum(ctx: AudioContext, drum: Drum): Promise<void> {
   return job;
 }
 
+/** The strokes scheduled or sounding, with when each is struck. */
+const waiting = new WeakMap<AudioContext, Set<{ src: AudioBufferSourceNode; time: number }>>();
+
 function playRecording(ctx: AudioContext, buffer: AudioBuffer, time: number, v: number) {
   const src = ctx.createBufferSource();
   src.buffer = buffer;
@@ -298,6 +301,18 @@ function playRecording(ctx: AudioContext, buffer: AudioBuffer, time: number, v: 
   g.gain.value = 0.9 * v;
   src.connect(g).connect(ctx.destination);
   src.start(time);
+  let set = waiting.get(ctx);
+  if (!set) waiting.set(ctx, (set = new Set()));
+  const stroke = { src, time };
+  set.add(stroke);
+  src.onended = () => set.delete(stroke);
+}
+
+/** Drops the strokes scheduled but not yet struck: the metronome was stopped, perhaps in the middle of a slow tirakita. */
+export function stopDrum(ctx: AudioContext) {
+  waiting.get(ctx)?.forEach(({ src, time }) => {
+    if (time > ctx.currentTime) src.stop();
+  });
 }
 
 /**

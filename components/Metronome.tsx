@@ -1,17 +1,17 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { Fragment, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { MUSIC_SYSTEMS, type MusicSystem } from "@/lib/content/music-systems";
 import { plainText } from "@/lib/content/plain";
 import { ABHYAS_PATH } from "@/lib/learner/journal";
-import { loadDrum, playBol, type Drum } from "./drums";
-import { THEKAS, ThekaPlayer, loadSollu, loadTheka, solluRecital, thekaBpm, thekaRecitals, thekaVoiceAt, voiceAt, type Anga, type Recital } from "./theka";
+import { loadDrum, playBol, stopDrum, type Drum } from "./drums";
+import { THEKAS, ThekaPlayer, loadSollu, loadTheka, solluRecital, thekaBpm, thekaRecitals, type Anga, type Recital } from "./theka";
 import HandGesture from "./HandGesture";
 import FeetStage, { FootChart, beatLabel, stepsOf } from "./FeetStage";
 import HandStage from "./HandStage";
 import TalaSoon from "./TalaSoon";
+import { TabsLock } from "./Tabs";
 
 /** Systems whose talas are shown; the rest show "coming soon" until theirs are added. Odissi's talas are
  * written below but hidden for now: add "odissi" here to show them again. */
@@ -262,15 +262,29 @@ function cycleRows<S extends { beats: number[]; mark?: string }>(sections: S[]):
   return rows;
 }
 
+/** Carnatic: each anga has a line to itself, its beats never broken. `most` is the longest anga, so every line's beats are one width. */
+const angaLines = (tala: Tala) => {
+  const most = Math.max(...tala.groups);
+  return {
+    // How the lines are drawn (globals.css, [data-lines]): with the anga's name beside them, or, for a Chapu, without.
+    "data-lines": tala.marks ? "named" : "plain",
+    "data-long": most > 7 ? "9" : most > 5 ? "7" : undefined,
+    style: { "--most": most } as CSSProperties,
+  };
+};
+
 /* ---------- Player ---------- */
 
-type Voice = "drum" | "hands" | "tatkar" | "sollu";
+type Voice = "drum" | "hands" | "tatkar" | "padhant" | "sollu";
+/** Tatkar and Padhant recite the theka over the tabla: Tatkar shows the feet, Padhant the hands. */
+const recitesTheka = (voice: Voice) => voice === "tatkar" || voice === "padhant";
 
 /** The sound choices for each system, in order. */
 const VOICES: Record<Drum, { value: Voice; label: string; hint: string }[]> = {
   tabla: [
     { value: "drum", label: "Tabla", hint: "The theka on the tabla" },
     { value: "tatkar", label: "Tatkar", hint: "Kathak footwork, with the tabla and the theka recited" },
+    { value: "padhant", label: "Padhant", hint: "The theka recited while the hands keep the tala, with the tabla" },
   ],
   mridangam: [
     { value: "drum", label: "Mridangam", hint: "The sollu on the mridangam" },
@@ -290,25 +304,84 @@ const ODISSI_VOICES: { value: Voice; label: string; hint: string }[] = [
 /**
  * Laya: how many bols fall in each beat. The hands keep the beat at the chosen tempo; at 2× the theka
  * fits two bols to a beat (dha dhin | dhin dha …) and is played twice through the cycle, at 4× four
- * bols to a beat and four times through, and at 0.5× each bol lasts two beats.
+ * bols to a beat and four times through, and so on up to 8×. At 0.5× each bol lasts two beats, and at
+ * 1.5× three bols fall across every two beats, so both take two cycles to come back to Sam.
  */
 const SPEEDS = [
-  { value: 0.5, label: "0.5×", hint: "One bol every two beats" },
-  { value: 1, label: "1×", hint: "One bol a beat" },
-  { value: 2, label: "2×", hint: "Two bols a beat" },
-  { value: 4, label: "4×", hint: "Four bols a beat" },
+  { value: 0.5, label: "Adhigun", hint: "One bol every two beats" },
+  { value: 1, label: "Ekgun", hint: "One bol a beat" },
+  { value: 1.5, label: "Dedhgun", hint: "Three bols every two beats" },
+  { value: 2, label: "Dugun", hint: "Two bols a beat" },
+  { value: 3, label: "Tigun", hint: "Three bols a beat" },
+  { value: 4, label: "Chaugun", hint: "Four bols a beat" },
+  { value: 5, label: "Panchgun", hint: "Five bols a beat" },
+  { value: 6, label: "Chhegun", hint: "Six bols a beat" },
+  { value: 7, label: "Satgun", hint: "Seven bols a beat" },
+  { value: 8, label: "Athgun", hint: "Eight bols a beat" },
 ];
+/** Carnatic's three: one, two or four sollus to a beat. */
+const KALAS = [
+  { value: 1, label: "Ekakala", hint: "One sollu a beat" },
+  { value: 2, label: "Dvikala", hint: "Two sollus a beat" },
+  { value: 4, label: "Chaturkala", hint: "Four sollus a beat" },
+];
+/**
+ * A Chapu's claps go twice as fast against its sollu: at Dvikala the sollu is recited once in an
+ * avartanam, a syllable to each clap or pause; at Ekakala it takes two avartanams, and at Chaturkala
+ * it is recited twice in one. So the bols run at half the kala.
+ */
+const CHAPU_KALAS = [
+  { value: 1, label: "Ekakala", hint: "The sollu once in two avartanams" },
+  { value: 2, label: "Dvikala", hint: "The sollu once in an avartanam" },
+  { value: 4, label: "Chaturkala", hint: "The sollu twice in an avartanam" },
+];
+/** Every kala in turn at one tempo, an avartanam of each (a Chapu's Ekakala takes two), then round again. */
+const ALL_KALAS = { value: 0, label: "All three", hint: "Ekakala, then Dvikala, then Chaturkala" };
+/** The fastest tempo for all three, in beats a minute: at Chaturkala it is four times as many sollus. */
+const ALL_KALAS_MAX_BPM = 120;
+/** The same in Hindustani: Ekgun, Dugun and Chaugun, a cycle of each at one tempo. The other laykaris are left out. */
+const GUNS = SPEEDS.filter((s) => [1, 2, 4].includes(s.value));
+const ALL_GUNS = { value: 0, label: "All three", hint: "Ekgun, then Dugun, then Chaugun" };
+/** Its slowest tempo: slower than Ekgun's own, as the talas recited slowest stop at 30. */
+const ALL_GUNS_MIN_BPM = 15;
 
-/** The fastest tempo, in beats a minute. */
-const MAX_BPM = 240;
-/** The fastest tempo 4× can be played at: beyond it, four bols a beat run together. */
-const MAX_BPM_4X = 140;
+/** Whether a tala has bols (or a sollu) at all. */
+const hasBolsIn = (tala: Tala) => tala.bols.some(Boolean);
+
+/** How many cycles the theka is written over at a speed: two when its bols don't fill each beat evenly. */
+const cyclesWritten = (speed: number) => (Number.isInteger(speed) ? 1 : 2);
+
+/**
+ * The parts of beat `b` as written at a speed, each the place of a bol in the written theka, or null
+ * where the bol before it is held. At 1.5× every beat has three parts and every bol lasts two of them:
+ * dha ऽ dhin | ऽ dhin ऽ.
+ */
+function partsOf(b: number, speed: number): (number | null)[] {
+  if (speed === 0.5) return [b % 2 ? null : b / 2];
+  if (speed === 1.5) {
+    const first = Math.floor(b / 2) * 3;
+    return b % 2 ? [null, first + 2, null] : [first, null, first + 1];
+  }
+  return Array.from({ length: speed }, (_, k) => b * speed + k);
+}
+
+/** The slowest and fastest layas, in bols a minute: the tempo at Ekgun. */
+const MIN_LAYA = 30;
+const MAX_LAYA = 240;
+/** Talas whose recited theka stops being clear sooner, and the fastest laya each is recited at; the tabla alone plays them all to MAX_LAYA. */
+const TALA_MAX_LAYA: Record<string, number> = { "Pancham Sawari": 120, Tilwada: 120, Ektaal: 180 };
+const maxLaya = (tala: Tala | null, voice: Voice) => (recitesTheka(voice) && TALA_MAX_LAYA[tala?.name ?? ""]) || MAX_LAYA;
+/** What the tempo is divided by at a laykari, so the bols keep their pace: 240 at Ekgun is 120 at Dugun. Adhigun keeps Ekgun's tempo. */
+const divisor = (speed: number) => Math.max(1, speed);
+/** The slowest and fastest tempo at a laykari, in beats a minute. */
+const minBpm = (speed: number) => Math.ceil(MIN_LAYA / divisor(speed));
+const maxBpm = (speed: number, tala: Tala | null, voice: Voice) => Math.floor(maxLaya(tala, voice) / divisor(speed));
 
 /** The tempo Gati is held at. */
 const GATI_BPM = 40;
 
 const LOOKAHEAD_MS = 25;
-const SCHEDULE_AHEAD_S = 0.1;
+const SCHEDULE_AHEAD_S = 0.2;
 
 /** Carnatic: Chapu, Suladi or Gati. Odissi: its traditional talas, or the Sapta talas (kept as "suladi"). */
 type Family = "chapu" | "suladi" | "gati" | "traditional";
@@ -357,7 +430,7 @@ function HandChart({
     return part;
   });
   return (
-    <div className="metronome__hands" role="img" aria-label={`How to keep ${tala.name} by hand: ${tala.hands.join(", ")}`}>
+    <div className="metronome__hands" role="img" aria-label={`How to keep ${tala.name} by hand: ${tala.hands.join(", ")}`} {...(carnatic && angaLines(tala))}>
       {parts.map((p) => (
         <div
           key={p.start}
@@ -379,6 +452,7 @@ function HandChart({
                 data-active={b === beat || undefined}
                 aria-pressed={selected === b}
                 aria-label={`Beat ${b + 1}: ${tala.hands[b]}. Show it in 3D`}
+                disabled={selected === null}
                 onClick={() => onSelect(b)}
               >
                 <HandGesture action={tala.hands[b]} />
@@ -396,51 +470,125 @@ function HandChart({
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * After a minute or more of practice, a card rises at the foot of the screen offering to note it in
- * Abhyas. It is drawn on the page body, so it stays in view wherever the metronome sits.
+ * Above the player bar, beside the chart button: a link to note the practice in Abhyas, and from a minute on, how long it has
+ * been. It never interrupts; while the metronome plays it is out of sight but keeps its place, so
+ * nothing moves at Play or Stop.
  */
-function PracticePopup({ minutes, tala, bpm, onClose }: { minutes: number; tala: string; bpm: number; onClose: () => void }) {
-  const titleId = useId();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  const href = `${ABHYAS_PATH}?${new URLSearchParams({ new: "1", tala, bpm: String(bpm), minutes: String(minutes) })}`;
-  return createPortal(
-    <div className="practice-pop" role="dialog" aria-modal="false" aria-labelledby={titleId}>
-      <button type="button" className="practice-pop__close" aria-label="Close" onClick={onClose}>
-        ×
-      </button>
-      <span className="practice-pop__kicker">Abhyas · अभ्यास</span>
-      <p id={titleId} className="practice-pop__title">
-        You practised {minutes} {minutes === 1 ? "minute" : "minutes"}
-      </p>
-      <p className="practice-pop__text">
-        {tala} at {bpm} beats a minute. Note it in your practice journal and keep your streak going.
-      </p>
-      <div className="practice-pop__actions">
-        <a className="btn btn--maroon btn--sm" href={href}>
-          Note it in Abhyas
-        </a>
-        <button type="button" className="btn btn--outline btn--sm" onClick={onClose}>
-          Not now
-        </button>
-      </div>
-    </div>,
-    document.body,
+function PracticeNote({ minutes, tala, bpm, playing }: { minutes: number; tala: string; bpm: number; playing: boolean }) {
+  const params = new URLSearchParams({ new: "1", tala, bpm: String(bpm), ...(minutes > 0 && { minutes: String(minutes) }) });
+  return (
+    <p className="metronome__practised" data-playing={playing || undefined}>
+      {minutes > 0 && `${plural(minutes, "minute", "minutes")} practised · `}
+      <a href={`${ABHYAS_PATH}?${params}`}>{minutes > 0 ? "Add to Abhyas" : "Note your practice in Abhyas"}</a>
+    </p>
   );
 }
 
-function Choice<T extends string | number>({ label, options, value, onChange }: { label: string; options: { value: T; label: string; sub?: string }[]; value: T | null; onChange: (v: T) => void }) {
+/**
+ * The drum's own view (Tabla, Mridangam): the bol or sollu sounding now, large, over the whole cycle
+ * laid out beat by beat, each beat holding its bols at the chosen laykari. For Gati, `bols` is the one
+ * sollu every beat holds and `speed` its number of syllables.
+ */
+function ThekaStage({
+  tala,
+  bols = tala.bols,
+  carnatic,
+  speed,
+  kalas,
+  kalaNow = 0,
+  beat,
+  cycle,
+  bolPos,
+}: {
+  tala: Tala;
+  bols?: string[];
+  carnatic: boolean;
+  speed: number;
+  /** All three kalas, written one under another, and the one being played. */
+  kalas?: { label: string; speed: number }[] | null;
+  kalaNow?: number;
+  beat: number;
+  cycle: number;
+  bolPos: number;
+}) {
+  const total = tala.hands.length;
+  /** Everything written: each kala, or the one chosen speed. */
+  const written = kalas ?? [{ label: "", speed }];
+  const starts = tala.groups.map((_, g) => tala.groups.slice(0, g).reduce((a, b) => a + b, 0));
+  const sections = tala.groups.map((size, g) => ({ beats: Array.from({ length: size }, (_, i) => starts[g] + i), mark: tala.marks?.[g] }));
+  const shown = Math.max(beat, 0);
+  const g = starts.findLastIndex((at) => at <= shown);
+  const mark = tala.marks?.[g];
+  const bolAt = (pos: number) => plainText(bols[pos % bols.length]);
+  return (
+    <div className="theka-stage" {...(carnatic && angaLines(tala))}>
+      <div className="theka-stage__now" aria-hidden="true">
+        <span className="hand-stage__beat">
+          Beat {shown + 1} of {total}
+          {carnatic ? mark && ` · ${mark}` : ` · Vibhag ${g + 1}`}
+          {!carnatic && mark && ` (${mark === "X" ? "sam" : mark === "0" ? "khali" : `tali ${mark}`})`}
+        </span>
+        <span className="theka-stage__bol">{bolAt(Math.max(bolPos, 0))}</span>
+      </div>
+      {written.flatMap(({ label, speed }, w) => {
+        const cycles = cyclesWritten(speed);
+        /** Many bols to a beat: on a phone each beat gets half the width. */
+        const dense = speed >= 4;
+        /** The beat being played, counted across the cycles written. */
+        const here = beat < 0 || w !== kalaNow ? -1 : ((cycle - 1) % cycles) * total + beat;
+        return Array.from({ length: cycles }, (_, c) => (
+          <div key={`${w}-${c}`} className="theka-stage__cycle" data-dense={dense || undefined}>
+            {(label || cycles > 1) && (
+              <span className="metronome__step-label">
+                {[label, cycles > 1 && `${carnatic ? "Avartanam" : "Cycle"} ${c + 1}`].filter(Boolean).join(" · ")}
+              </span>
+            )}
+            {(carnatic ? sections.map((sec) => [sec]) : cycleRows(sections)).map((row, r) => (
+              <div key={r} className="theka-stage__row">
+                {row.map((sec) => {
+                  const n = sec.beats.length;
+                  // On a phone at most four beats sit side by side, or two when each holds many bols.
+                  const cols = dense ? Math.min(n, 2) : n <= 4 ? n : Math.ceil(n / 2);
+                  return (
+                    <div key={sec.beats[0]} className="theka-stage__section" style={{ "--n": n, "--cols": cols } as CSSProperties}>
+                      <div className="theka-stage__beats">
+                        {sec.beats.map((b) => {
+                          const at = c * total + b;
+                          const parts = partsOf(at, speed);
+                          return (
+                            <div key={b} className="theka-stage__beat" data-active={at === here || undefined} data-sam={b === 0 || undefined}>
+                              <span className="theka-stage__num">{b + 1}</span>
+                              <span className="theka-stage__bols" data-many={parts.length > 1 || undefined}>
+                                {parts.map((pos, k) => (
+                                  <span key={k} data-held={pos === null || undefined} data-active={(w === kalaNow && pos !== null && pos === bolPos) || undefined}>
+                                    {pos === null ? (carnatic ? "," : "ऽ") : bolAt(pos)}
+                                  </span>
+                                ))}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <span className="metronome__mark">{sec.mark}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        ));
+      })}
+    </div>
+  );
+}
+
+function Choice<T extends string | number>({ label, options, value, onChange, disabled }: { label: string; options: { value: T; label: string; sub?: string }[]; value: T | null; onChange: (v: T) => void; disabled: boolean }) {
   return (
     <div className="metronome__step">
       <span className="metronome__step-label">{label}</span>
       <div className="metronome__options" role="group" aria-label={label}>
         {options.map((o) => (
-          <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+          <button key={o.value} type="button" aria-pressed={value === o.value} disabled={disabled} onClick={() => onChange(o.value)}>
             {o.label}
             {o.sub && <span>{o.sub}</span>}
           </button>
@@ -468,25 +616,47 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const [gatiIndex, setGatiIndex] = useState<number | null>(() => JATIS.findIndex((j) => j.name === "Tisra"));
   const [simpleBeats, setSimpleBeats] = useState(() => clampBeats(beats ?? DEFAULT_BEATS));
 
-  const [chosenBpm, setBpm] = useState(60);
+  /** The chosen laya, as the tempo it would be at Ekgun. Changing the laykari keeps it, so the tempo changes by itself. */
+  const [laya, setLaya] = useState(60);
   const [chosenSpeed, setSpeed] = useState(1);
   /** Gati is practised at a steady 40 beats a minute, so each beat has room for its whole sollu. */
   const fixedTempo = system === "carnatic" && family === "gati";
-  const bpm = fixedTempo ? GATI_BPM : chosenBpm;
-  /** Chapu talas are kept at one bol a beat for now, so their speed choice is hidden. */
-  const noSpeed = system === "carnatic" && family === "chapu";
-  const speed = fixedTempo || noSpeed ? 1 : chosenSpeed;
+  const isChapu = system === "carnatic" && family === "chapu";
   /** What to hear: the theka or sollu on its drum, or the hand actions (clap, finger, wave). */
   const [voice, setVoice] = useState<Voice>("drum");
   const [playing, setPlaying] = useState(false);
+  /** Between Play being pressed and the first beat, while the recordings load. */
+  const [starting, setStarting] = useState(false);
+  /** While playing nothing can be changed (tala, tempo, laykari, sound, tabs) until Stop is pressed. */
+  const locked = playing || starting;
+  const lockTabs = useContext(TabsLock);
+  useEffect(() => {
+    if (!locked || !lockTabs) return;
+    lockTabs(true);
+    return () => lockTabs(false);
+  }, [locked, lockTabs]);
   const [beat, setBeat] = useState(-1);
   /** The bol sounding now, which at 2× or 4× runs ahead of the beat, and its place in the written theka. */
   const [bolNow, setBolNow] = useState(-1);
   const [bolPos, setBolPos] = useState(-1);
+  /** In Gati, the syllable sounding now, counted through the cycle: every beat holds a whole sollu. */
+  const [gatiPos, setGatiPos] = useState(-1);
   const [cycle, setCycle] = useState(0);
 
-  /** Whether Tatkar is chosen and this tala has a recorded theka to play under it. */
-  const tatkarOn = (tala: Tala | null) => system === "hindustani" && voice === "tatkar" && Boolean(tala && THEKAS[tala.name]);
+  /** The speeds this tala is practised at. The chosen kala is kept from one Carnatic family to the next. */
+  const speeds = isChapu ? [...CHAPU_KALAS, ALL_KALAS] : system === "carnatic" ? [...KALAS, ALL_KALAS] : system === "hindustani" ? [...SPEEDS, ALL_GUNS] : SPEEDS;
+  const chosen = speeds.find((s) => s.value === (fixedTempo ? 1 : chosenSpeed)) ?? speeds.find((s) => s.value === 1)!;
+  /** All three kalas (or guns) in turn: each with its bols to a beat, and which of them each cycle is in. */
+  const kalas =
+    chosen.value === 0 ? (isChapu ? CHAPU_KALAS : system === "carnatic" ? KALAS : GUNS).map((k) => ({ ...k, speed: isChapu ? k.value / 2 : k.value })) : null;
+  const plan = kalas?.flatMap((k, i) => Array.from({ length: cyclesWritten(k.speed) }, () => i)) ?? [];
+  const kalaNow = kalas && beat >= 0 && cycle > 0 ? plan[(cycle - 1) % plan.length] : 0;
+  /** The speed being played, and its bols to a beat. */
+  const speedNow = kalas ? kalas[kalaNow] : chosen;
+  const speed = isChapu ? speedNow.value / 2 : speedNow.value;
+
+  /** Whether Tatkar or Padhant is chosen and this tala has a recorded theka to recite. */
+  const thekaOn = (tala: Tala | null) => system === "hindustani" && recitesTheka(voice) && Boolean(tala && THEKAS[tala.name]);
 
   const tala: Tala | null =
     system === "simple"
@@ -504,6 +674,15 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             : system === "odissi" && family === "suladi" && jatiIndex !== null && suladiIndex !== null
               ? odissiSapta(suladiIndex, jatiIndex)
               : null;
+  /**
+   * The tempo's range, and what the laya is divided by. All three keep one tempo, so it follows none of
+   * them; in Hindustani it goes as fast as Chaugun does, so that the theka stays as clear as it is there.
+   */
+  const lowest = !kalas ? minBpm(speed) : system === "hindustani" ? ALL_GUNS_MIN_BPM : MIN_LAYA;
+  const highest = !kalas ? maxBpm(speed, tala, voice) : system === "hindustani" ? maxBpm(4, tala, voice) : ALL_KALAS_MAX_BPM;
+  const layaPerBeat = kalas ? 1 : divisor(speed);
+  const bpm = fixedTempo ? GATI_BPM : Math.min(highest, Math.max(lowest, Math.round(laya / layaPerBeat)));
+  const setBpm = (n: number) => setLaya(n * layaPerBeat);
   /** Odissi's Sapta talas have no sollu, so they are kept with hand claps only, for now. */
   const saptaOdissi = system === "odissi" && family === "suladi";
   /** Odissi's choices show only while Odissi is ready. */
@@ -523,6 +702,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const drum: Drum | null = system === "hindustani" ? "tabla" : system === "carnatic" ? "mridangam" : system === "odissi" ? "tabla" : null;
   // Hand claps are offered for Carnatic only: coming to Hindustani with them chosen, play the tabla.
   if (system === "hindustani" && voice === "hands") setVoice("drum");
+  // Tatkar and Padhant are Hindustani only.
+  if (system !== "hindustani" && recitesTheka(voice)) setVoice("drum");
   // Sollukattu is Carnatic only.
   if (system !== "carnatic" && voice === "sollu") setVoice("drum");
   const plainClick = system === "simple";
@@ -540,8 +721,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   /** In Gati the whole sollu is recited inside every beat, one syllable to each part of the beat. */
   const gatiParts = system === "carnatic" && family === "gati" && gatiIndex !== null ? JATIS[gatiIndex].count : 0;
   const solluOn = system === "carnatic" && voice === "sollu" && sollu !== null;
-  const live = useRef({ tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts });
-  live.current = { tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts };
+  const live = useRef({ tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan });
+  live.current = { tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan };
 
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -551,22 +732,19 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   const frame = useRef<number>(0);
   // `n` counts beats from Sam, across cycles, so the bols can run at their own laya over the beats.
   const next = useRef({ time: 0, beat: 0, cycle: 1, n: 0 });
-  const queue = useRef<({ time: number; beat: number; cycle: number } | { time: number; bol: number; pos: number })[]>([]);
+  const queue = useRef<({ time: number; beat: number; cycle: number } | { time: number; bol: number; pos: number } | { time: number; gatiPos: number })[]>([]);
 
   /** How long the metronome has played, so the time can be logged in Abhyas. */
   const playedFrom = useRef(0);
   const [practisedMs, setPractisedMs] = useState(0);
-  /** The Abhyas popup: offered each time the metronome stops, once a minute has been practised. */
-  const [logOpen, setLogOpen] = useState(false);
-  const closeLog = () => setLogOpen(false);
 
   const stop = () => {
     theka.current?.stop();
+    if (audio.current) stopDrum(audio.current);
     const played = playedFrom.current ? Date.now() - playedFrom.current : 0;
     playedFrom.current = 0;
     if (played > 0) {
       setPractisedMs((ms) => Math.min(ms + played, 600 * 60_000));
-      setLogOpen(true);
     }
     window.clearInterval(timer.current);
     cancelAnimationFrame(frame.current);
@@ -575,6 +753,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     setBeat(-1);
     setBolNow(-1);
     setBolPos(-1);
+    setGatiPos(-1);
   };
 
   /** A short burst of white noise, shaped by a filter: the body of the clap and wave sounds. */
@@ -637,10 +816,10 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     await ctx.resume();
     // Recorded strokes load once; any that are missing keep the made-up sound.
     if (live.current.drum) await loadDrum(ctx, live.current.drum);
-    // Tatkar adds the recited theka over the tabla. This tala's is awaited; the rest load behind it,
+    // Tatkar and Padhant add the recited theka over the tabla. This tala's is awaited; the rest load behind it,
     // and until a tala's has arrived only the tabla plays.
     const hindustani = live.current.system === "hindustani";
-    if (hindustani && live.current.voice === "tatkar" && live.current.tala) await loadTheka(ctx, live.current.tala.name);
+    if (hindustani && recitesTheka(live.current.voice) && live.current.tala) await loadTheka(ctx, live.current.tala.name);
     if (hindustani) for (const name of Object.keys(THEKAS)) void loadTheka(ctx, name);
     // Sollukattu: the five recited jatis, which every Chapu and Suladi sollu is made from.
     if (live.current.system === "carnatic") {
@@ -649,47 +828,52 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     }
     theka.current?.stop();
     theka.current = new ThekaPlayer(ctx);
-    next.current = { time: ctx.currentTime + 0.05, beat: 0, cycle: 1, n: 0 };
+    next.current = { time: ctx.currentTime + 0.15, beat: 0, cycle: 1, n: 0 };
     queue.current = [];
 
     const schedule = () => {
-      const { tala, bpm, speed, voice, drum, plainClick, system, sollu, gatiParts } = live.current;
+      const { tala, bpm, voice, drum, plainClick, system, sollu, gatiParts, kalas, plan } = live.current;
       if (!tala) return;
       const total = tala.hands.length;
       while (next.current.time < ctx.currentTime + SCHEDULE_AHEAD_S) {
         const b = next.current.beat % total;
         const beatS = 60 / bpm;
         const start = next.current.time;
-        const n = next.current.n;
-        // Tatkar: the recited theka (the voice recording) plays alongside the tabla, not instead of it;
+        // All three kalas: this cycle's own kala, its bols counted from where that kala began.
+        const step = kalas ? (next.current.cycle - 1) % plan.length : 0;
+        const speed = kalas ? kalas[plan[step]].speed : live.current.speed;
+        const n = kalas ? (step - plan.indexOf(plan[step])) * total + b : next.current.n;
+        // Tatkar and Padhant: the recited theka (the voice recording) plays alongside the tabla, not instead of it;
         // Sollukattu likewise recites the sollu over the mridangam.
         const recital = plainClick
           ? null
-          : system === "hindustani" && voice === "tatkar"
+          : system === "hindustani" && recitesTheka(voice)
             ? thekaRecitals(tala.name)
             : system === "carnatic" && voice === "sollu"
               ? sollu
               : null;
-        const bolVoice = !plainClick && (voice === "drum" || voice === "tatkar" || voice === "sollu") && drum;
+        const bolVoice = !plainClick && (voice === "drum" || recitesTheka(voice) || voice === "sollu") && drum;
         if (!recital) theka.current?.stop();
         // Gati: every beat holds the whole sollu, each syllable on its own part of the beat, quickened to fit.
-        if (recital && gatiParts) for (let k = 0; k < gatiParts; k++) theka.current?.beat(recital, k, start + (k * beatS) / gatiParts, beatS / gatiParts, true);
+        if (recital && gatiParts) for (let k = 0; k < gatiParts; k++) theka.current?.beat(recital, k, start + (k * beatS) / gatiParts, beatS / gatiParts);
         // The bols at their laya: bol p falls p / speed beats after Sam, each lasting 1 / speed of a beat.
         const slotS = beatS / speed;
         for (let p = Math.ceil(n * speed - 1e-9); p < (n + 1) * speed - 1e-9; p++) {
           const at = start + (p / speed - n) * beatS;
           const i = p % total;
-          if (recital && !gatiParts) theka.current?.beat(recital, i, at, slotS);
           if (plainClick) click(ctx, at, i === 0 && total > 1);
           else if (bolVoice && tala.bols[i] !== REST && tala.bols[i]) playBol(ctx, drum, tala.bols[i], at, slotS, i === 0);
-          queue.current.push({ time: at, bol: i, pos: p % (speed < 1 ? total : total * speed) });
+          // The voice after the drum, so that shortening a syllable never holds a stroke up.
+          if (recital && !gatiParts) theka.current?.beat(recital, i, at, slotS);
+          queue.current.push({ time: at, bol: i, pos: p % (total * speed * cyclesWritten(speed)) });
         }
         // Hand claps keep the beat itself.
         if (!plainClick && !bolVoice && tala.bols[b] !== REST) sound(ctx, start, tala.hands[b], b === 0);
+        for (let k = 0; k < gatiParts; k++) queue.current.push({ time: start + (k * beatS) / gatiParts, gatiPos: b * gatiParts + k });
         queue.current.push({ time: start, beat: b, cycle: next.current.cycle });
         queue.current.sort((x, y) => x.time - y.time);
         next.current.time += beatS;
-        next.current.n = n + 1;
+        next.current.n += 1;
         next.current.beat = b + 1;
         if (b + 1 === total) next.current.cycle += 1;
       }
@@ -701,7 +885,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         if ("bol" in q) {
           setBolNow(q.bol);
           setBolPos(q.pos);
-        }
+        } else if ("gatiPos" in q) setGatiPos(q.gatiPos);
         else {
           setBeat(q.beat);
           setCycle(q.cycle);
@@ -717,6 +901,17 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     setPlaying(true);
   };
 
+  /** Locks the choices from the press itself, so what loads is what plays. */
+  const play = async () => {
+    if (starting) return;
+    setStarting(true);
+    try {
+      await start();
+    } finally {
+      setStarting(false);
+    }
+  };
+
   // A new tala restarts the count from Sam; with no tala chosen, the player stops.
   useEffect(() => {
     next.current.beat = 0;
@@ -726,6 +921,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     setBeat(-1);
     setBolNow(-1);
     setBolPos(-1);
+    setGatiPos(-1);
     setCycle(1);
     if (!talaKey) stop();
   }, [talaKey]);
@@ -751,7 +947,17 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
   );
 
   /** Under Tatkar, on a tala whose footwork has been added: the step for each beat. */
-  const footwork = system === "hindustani" && tala && tatkarOn(tala) && TATKAR[tala.name] ? stepsOf(TATKAR[tala.name]) : null;
+  const footwork = system === "hindustani" && tala && voice === "tatkar" && thekaOn(tala) && TATKAR[tala.name] ? stepsOf(TATKAR[tala.name]) : null;
+  /**
+   * The drum shows what it plays, beat by beat, in place of the hands: the Tabla its theka (the hands
+   * are Padhant's), the Mridangam its sollu (the hands are Hand claps' and Sollukattu's).
+   */
+  const thekaView = system === "hindustani" ? !thekaOn(tala) : system === "carnatic" && voice === "drum";
+
+  /** The beat picked while stopped, and the first bol on it at the chosen laykari (ऽ where one is held through it). */
+  const picked = tala ? Math.min(handBeat, tala.hands.length - 1) : 0;
+  const pickedPos = partsOf(picked, speed).find((pos) => pos !== null);
+  const pickedBol = !tala || !hasBolsIn(tala) ? "" : pickedPos == null ? (system === "carnatic" ? "," : "ऽ") : plainText(tala.bols[pickedPos % tala.bols.length]);
 
   let offset = 0;
   const sections = (tala?.groups ?? []).map((size, g) => {
@@ -759,7 +965,11 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     offset += size;
     return { beats, mark: tala?.marks?.[g] };
   });
-  const hasBols = Boolean(tala?.bols.some(Boolean));
+  const hasBols = Boolean(tala && hasBolsIn(tala));
+
+  const practiceNote = tala && (
+    <PracticeNote minutes={practisedMs >= 60_000 ? Math.round(practisedMs / 60_000) : 0} tala={tala.name} bpm={bpm} playing={playing} />
+  );
 
   if (system && !READY.includes(system)) return <TalaSoon system={system} />;
 
@@ -767,7 +977,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
     <div ref={root} className="metronome" role="group" aria-label="Tala metronome">
       <div className="metronome__steps">
         {!fixedSystem && (
-          <Choice<MusicSystem> label="Tala system" value={system} onChange={setSystem} options={MUSIC_SYSTEMS.filter((m) => READY.includes(m.value)).map((m) => ({ ...m }))} />
+          <Choice<MusicSystem> disabled={locked} label="Tala system" value={system} onChange={setSystem} options={MUSIC_SYSTEMS.filter((m) => READY.includes(m.value)).map((m) => ({ ...m }))} />
         )}
 
         {system === "simple" && (
@@ -775,7 +985,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             <span className="metronome__step-label">Number of beats</span>
             <div className="metronome__beats-pick">
               <div className="metronome__stepper" role="group" aria-label="Number of beats">
-                <button type="button" aria-label="One beat fewer" disabled={simpleBeats <= 1} onClick={() => setSimpleBeats((n) => clampBeats(n - 1))}>
+                <button type="button" aria-label="One beat fewer" disabled={locked || simpleBeats <= 1} onClick={() => setSimpleBeats((n) => clampBeats(n - 1))}>
                   −
                 </button>
                 <input
@@ -784,16 +994,17 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                   min={1}
                   max={MAX_BEATS}
                   value={simpleBeats}
+                  disabled={locked}
                   aria-label="Number of beats"
                   onChange={(e) => e.target.value !== "" && setSimpleBeats(clampBeats(Number(e.target.value)))}
                 />
-                <button type="button" aria-label="One beat more" disabled={simpleBeats >= MAX_BEATS} onClick={() => setSimpleBeats((n) => clampBeats(n + 1))}>
+                <button type="button" aria-label="One beat more" disabled={locked || simpleBeats >= MAX_BEATS} onClick={() => setSimpleBeats((n) => clampBeats(n + 1))}>
                   +
                 </button>
               </div>
               <div className="metronome__options" role="group" aria-label="Usual beats">
                 {COMMON_BEATS.map((n) => (
-                  <button key={n} type="button" aria-pressed={simpleBeats === n} onClick={() => setSimpleBeats(n)}>
+                  <button key={n} type="button" aria-pressed={simpleBeats === n} disabled={locked} onClick={() => setSimpleBeats(n)}>
                     {n}
                   </button>
                 ))}
@@ -805,7 +1016,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         {system === "hindustani" && (
           <label className="metronome__step metronome__pick">
             <span className="metronome__step-label">Tala</span>
-            <select value={hIndex ?? ""} onChange={(e) => setHIndex(Number(e.target.value))}>
+            <select value={hIndex ?? ""} disabled={locked} onChange={(e) => setHIndex(Number(e.target.value))}>
               {HINDUSTANI.map((t, i) => (
                 <option key={t.name} value={i}>
                   {t.name} · {t.hands.length} beats
@@ -817,6 +1028,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
 
         {system === "carnatic" && (
           <Choice<Family>
+            disabled={locked}
             label="Tala family"
             value={family}
             onChange={setFamily}
@@ -829,14 +1041,15 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         )}
 
         {system === "carnatic" && family === "chapu" && (
-          <Choice label="Chapu" value={chapuIndex} onChange={setChapuIndex} options={CHAPU.map((t, i) => ({ value: i, label: t.name }))} />
+          <Choice disabled={locked} label="Chapu" value={chapuIndex} onChange={setChapuIndex} options={CHAPU.map((t, i) => ({ value: i, label: t.name }))} />
         )}
 
         {system === "carnatic" && family === "suladi" && (
           <>
-            <Choice label="Jati" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `Laghu of ${j.count}` }))} />
+            <Choice disabled={locked} label="Jati" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `Laghu of ${j.count}` }))} />
             {/* Each tala also shows its own name in the chosen jati, e.g. Triputa in Chaturasra is Adi. */}
             <Choice
+              disabled={locked}
               label="Tala"
               value={suladiIndex}
               onChange={setSuladiIndex}
@@ -847,13 +1060,14 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
 
         {system === "carnatic" && family === "gati" && (
           <>
-            <Choice label="Jati" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `${j.count} beats` }))} />
-            <Choice label="Gati" value={gatiIndex} onChange={setGatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `${j.count} in each beat` }))} />
+            <Choice disabled={locked} label="Jati" value={jatiIndex} onChange={setJatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `${j.count} beats` }))} />
+            <Choice disabled={locked} label="Gati" value={gatiIndex} onChange={setGatiIndex} options={JATIS.map((j, i) => ({ value: i, label: j.name, sub: `${j.count} in each beat` }))} />
           </>
         )}
 
         {odissiShown && (
           <Choice<Family>
+            disabled={locked}
             label="Tala family"
             value={family === "chapu" || family === "gati" ? null : family}
             onChange={setFamily}
@@ -867,7 +1081,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
         {odissiShown && family === "traditional" && (
           <label className="metronome__step metronome__pick">
             <span className="metronome__step-label">Tala</span>
-            <select value={odissiIndex ?? ""} onChange={(e) => setOdissiIndex(Number(e.target.value))}>
+            <select value={odissiIndex ?? ""} disabled={locked} onChange={(e) => setOdissiIndex(Number(e.target.value))}>
               {ODISSI.map((t, i) => (
                 <option key={t.name} value={i}>
                   {t.name} · {t.hands.length} matras
@@ -879,8 +1093,8 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
 
         {odissiShown && family === "suladi" && (
           <>
-            <Choice label="Jati" value={jatiIndex} onChange={setJatiIndex} options={ODISSI_JATIS.map((j, i) => ({ value: i, label: j, sub: `Laghu of ${JATIS[i].count}` }))} />
-            <Choice label="Tala" value={suladiIndex} onChange={setSuladiIndex} options={SULADI.map((t, i) => ({ value: i, label: ODISSI_SAPTA[i], sub: odissiSymbols(t.angas) }))} />
+            <Choice disabled={locked} label="Jati" value={jatiIndex} onChange={setJatiIndex} options={ODISSI_JATIS.map((j, i) => ({ value: i, label: j, sub: `Laghu of ${JATIS[i].count}` }))} />
+            <Choice disabled={locked} label="Tala" value={suladiIndex} onChange={setSuladiIndex} options={SULADI.map((t, i) => ({ value: i, label: ODISSI_SAPTA[i], sub: odissiSymbols(t.angas) }))} />
           </>
         )}
       </div>
@@ -902,41 +1116,18 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             {system === "hindustani" && vibhagSummary(tala).map((t) => <span key={t}> · {t}</span>)}
           </p>
 
-          {hasBols && (
-            <div className="metronome__bols">
-              <span className="metronome__step-label">{system === "hindustani" ? "Theka" : system === "odissi" ? "Dharana" : "Sollu"}</span>
-              <p>
-                {/* Written at the chosen speed: at 2× or 4× each beat holds two or four bols, so the cycle holds the
-                    theka two or four times; at 0.5× each bol is held for a second beat (ऽ), over two cycles. */}
-                {(speed < 1 ? [...sections, ...sections.map((sec) => ({ ...sec, beats: sec.beats.map((b) => b + tala.hands.length) }))] : sections).map(
-                  (sec, g, all) => (
-                    <Fragment key={g}>
-                      {/* A vibhag never breaks across lines, unless it is long; its bar stays at its end. */}
-                      <span className="metronome__vibhag" data-wrap={(system === "carnatic" && family === "gati") || speed > 1 || undefined}>
-                        {sec.beats.map((b, i) => {
-                          const slots = speed < 1 ? (b % 2 ? [] : [b / 2]) : Array.from({ length: speed }, (_, k) => b * speed + k);
-                          return (
-                            <Fragment key={b}>
-                              {i > 0 && " "}
-                              <span className="metronome__group" data-many={slots.length > 1 || undefined}>
-                                {slots.length === 0 && <span className="metronome__bol metronome__held">{system === "carnatic" ? "," : "ऽ"}</span>}
-                                {slots.map((pos) => (
-                                  // The bols of one beat are written together as one word: dhadhin.
-                                  <span key={pos} className="metronome__bol" data-active={pos === bolPos || undefined}>
-                                    {plainText(tala.bols[pos % tala.bols.length])}
-                                  </span>
-                                ))}
-                              </span>
-                            </Fragment>
-                          );
-                        })}
-                        {g < all.length - 1 && (system === "hindustani" || system === "odissi") && <span className="metronome__bar"> |</span>}
-                      </span>{" "}
-                    </Fragment>
-                  ),
-                )}
-              </p>
-            </div>
+          {thekaView && (
+            <ThekaStage
+              tala={tala}
+              bols={gatiParts && gatiIndex !== null ? JATIS[gatiIndex].sollu.split(" ") : undefined}
+              carnatic={system === "carnatic"}
+              speed={gatiParts || speed}
+              kalas={kalas}
+              kalaNow={kalaNow}
+              beat={beat}
+              cycle={cycle}
+              bolPos={gatiParts ? gatiPos : bolPos}
+            />
           )}
 
           {/* Tatkar on a tala with its footwork added: the feet, and the footwork chart. */}
@@ -945,17 +1136,21 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
               <FeetStage
                 steps={footwork}
                 groups={tala.groups}
-                marks={tala.marks ?? []}
                 // The feet dance the bols, so at 2× or 4× they step two or four times in each beat.
                 beat={bolNow}
+                count={beat}
+                bol={plainText(tala.bols[bolNow >= 0 ? bolNow : picked])}
                 playing={playing}
                 beatSeconds={60 / (bpm * speed)}
-                selected={Math.min(handBeat, tala.hands.length - 1)}
+                selected={picked}
                 onSelect={setHandBeat}
               />
+              {practiceNote}
               <details className="metronome__chart">
                 <summary>
-                  <span className="metronome__chart-show">Show footwork chart ({tala.hands.length} beats)</span>
+                  <span className="metronome__chart-show">
+                    Show footwork chart <span className="metronome__chart-count">({tala.hands.length} beats)</span>
+                  </span>
                   <span className="metronome__chart-hide">Hide footwork chart</span>
                 </summary>
                 <FootChart
@@ -971,7 +1166,7 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             </>
           )}
 
-          {(system === "hindustani" || system === "carnatic" || system === "odissi") && !footwork && (
+          {(system === "hindustani" || system === "carnatic" || system === "odissi") && !footwork && !thekaView && (
             <>
               <HandStage
                 system={handSystem}
@@ -980,15 +1175,19 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
                 groups={tala.groups}
                 marks={tala.marks ?? []}
                 beat={beat}
+                bol={bolNow >= 0 ? plainText(tala.bols[bolNow]) : pickedBol}
                 playing={playing}
                 beatSeconds={60 / bpm}
-                selected={Math.min(handBeat, tala.hands.length - 1)}
+                selected={picked}
                 onSelect={setHandBeat}
               />
               {/* The beat-by-beat chart stays folded away until someone asks for it. */}
+              {practiceNote}
               <details className="metronome__chart">
                 <summary>
-                  <span className="metronome__chart-show">Show hand chart ({tala.hands.length} beats)</span>
+                  <span className="metronome__chart-show">
+                    Show hand chart <span className="metronome__chart-count">({tala.hands.length} beats)</span>
+                  </span>
                   <span className="metronome__chart-hide">Hide hand chart</span>
                 </summary>
                 <HandChart tala={tala} carnatic={handSystem === "carnatic"} beat={beat} selected={playing ? null : handBeat} onSelect={setHandBeat} />
@@ -996,93 +1195,186 @@ export default function Metronome({ system: fixedSystem, beats }: { system?: Mus
             </>
           )}
 
-          <div className="metronome__controls">
-            <button type="button" className="metronome__play" onClick={() => (playing ? stop() : void start())} aria-pressed={playing}>
-              {playing ? "■ Stop" : "▶ Play"}
-            </button>
-            <label className="metronome__field metronome__tempo">
-              <span>
-                Tempo <strong>{bpm}</strong> beats/min
-              </span>
-              <input type="range" min={30} max={speed === 4 ? MAX_BPM_4X : MAX_BPM} step={1} value={bpm} disabled={fixedTempo} onChange={(e) => setBpm(Number(e.target.value))} />
-            </label>
-            {!noSpeed && (
-            <label className="metronome__field metronome__speed">
-              <span>Speed</span>
-              <select value={speed} disabled={fixedTempo} onChange={(e) => setSpeed(Number(e.target.value))}>
-                {SPEEDS.map((s) => (
-                  <option key={s.value} value={s.value} disabled={s.value === 4 && bpm > MAX_BPM_4X}>
-                    {s.label} · {s.hint}
-                    {s.value === 4 && bpm > MAX_BPM_4X ? ` (up to ${MAX_BPM_4X} beats/min)` : ""}
-                  </option>
+          {/* No chart button here (the drum's own view): the Abhyas link has the row to itself. */}
+          {(thekaView || system === "simple") && <div className="metronome__note-row">{practiceNote}</div>}
+
+          {/* One bar, like a music player's: where the cycle has got to, Play, the tempo, the laykari and the sound. */}
+          <div className="tala-player-room">
+            <div className="tala-player">
+              {/* The cycle, split at its vibhags (or angas) as a video is at its chapters; it fills beat by beat. */}
+              <div className="tala-player__progress" aria-hidden="true">
+                {sections.map((sec) => (
+                  <i
+                    key={sec.beats[0]}
+                    style={{ flexGrow: sec.beats.length, "--done": `${(Math.min(Math.max(beat + 1 - sec.beats[0], 0), sec.beats.length) / sec.beats.length) * 100}%` } as CSSProperties}
+                  />
                 ))}
-              </select>
-            </label>
-            )}
+              </div>
+              <button type="button" className="metronome__play" onClick={() => (playing ? stop() : void play())} aria-pressed={playing} aria-label={playing ? "Stop" : "Play"} title={playing ? "Stop" : "Play"}>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                  {playing ? <rect x="6" y="6" width="12" height="12" rx="2" /> : <path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" />}
+                </svg>
+              </button>
+              <div className="tala-player__tempo">
+                <div className="tala-player__line">
+                  <span>
+                    Tempo · <span lang="hi">लय</span> (Laya)
+                  </span>
+                  <span>
+                    <strong>{bpm}</strong> beats/min
+                  </span>
+                </div>
+                <div className="tala-player__slide">
+                  <button type="button" aria-label="One beat a minute slower" disabled={locked || fixedTempo || bpm <= lowest} onClick={() => setBpm(bpm - 1)}>
+                    −
+                  </button>
+                  <input
+                    type="range"
+                    min={lowest}
+                    max={highest}
+                    step={1}
+                    value={bpm}
+                    disabled={locked || fixedTempo}
+                    aria-label="Tempo, in beats a minute"
+                    style={{ "--fill": `${((bpm - lowest) / (highest - lowest)) * 100}%` } as CSSProperties}
+                    onChange={(e) => setBpm(Number(e.target.value))}
+                  />
+                  <button type="button" aria-label="One beat a minute faster" disabled={locked || fixedTempo || bpm >= highest} onClick={() => setBpm(bpm + 1)}>
+                    +
+                  </button>
+                </div>
+              </div>
+              {/* The name alone shows in the bar; the list, opened from anywhere on it, says what each one is. */}
+              <label className="tala-player__pick" data-disabled={locked || fixedTempo || undefined}>
+                <span className="tala-player__caption">{kalas && playing ? "All three" : system === "carnatic" ? "Kala" : "Laykari"}</span>
+                <span className="tala-player__value" aria-hidden="true">
+                  {kalas && !playing ? (
+                    chosen.label
+                  ) : (
+                    <>
+                      {speedNow.label} <small>{speedNow.value}×</small>
+                    </>
+                  )}
+                </span>
+                <select
+                  value={chosen.value}
+                  disabled={locked || fixedTempo}
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                >
+                  {speeds.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label} · {s.hint}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {drum && (
+                <div className="tala-player__sound" role="group" aria-label="Sound">
+                  {(system === "odissi" ? (saptaOdissi ? ODISSI_VOICES.filter((v) => v.value === "hands") : ODISSI_VOICES) : VOICES[drum]).map((v) => {
+                    const soon = (recitesTheka(v.value) && !THEKAS[tala.name]) || (v.value === "sollu" && !sollu);
+                    return (
+                      <button
+                        key={v.value}
+                        type="button"
+                        aria-pressed={(saptaOdissi ? "hands" : (recitesTheka(voice) && !thekaOn(tala)) || (voice === "sollu" && !solluOn) ? "drum" : voice) === v.value}
+                        disabled={locked || soon}
+                        onClick={() => {
+                          // The recited theka starts at the tempo it was recorded at, where it sounds most natural.
+                          const natural = recitesTheka(v.value) && !recitesTheka(voice) ? thekaBpm(tala.name) : null;
+                          if (natural) setLaya(natural);
+                          setVoice(v.value);
+                        }}
+                        title={soon ? `${v.label} for ${v.value === "sollu" ? "Gati" : tala.name} is coming soon` : v.hint}
+                      >
+                        {v.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           {fixedTempo && <p className="metronome__status">Gati is practised at a steady {GATI_BPM} beats a minute, so every beat has room for its whole sollu.</p>}
 
-          {drum && (
-            <div className="metronome__voice" role="group" aria-label="Sound">
-              <span>Sound</span>
-              {(system === "odissi" ? (saptaOdissi ? ODISSI_VOICES.filter((v) => v.value === "hands") : ODISSI_VOICES) : VOICES[drum]).map((v) => {
-                const soon = (v.value === "tatkar" && !THEKAS[tala.name]) || (v.value === "sollu" && !sollu);
-                return (
-                  <button
-                    key={v.value}
-                    type="button"
-                    aria-pressed={(saptaOdissi ? "hands" : (voice === "tatkar" && !tatkarOn(tala)) || (voice === "sollu" && !solluOn) ? "drum" : voice) === v.value}
-                    disabled={soon}
-                    onClick={() => {
-                      // Tatkar starts at the tempo the theka was recorded at, where it sounds most natural.
-                      const natural = v.value === "tatkar" && voice !== "tatkar" ? thekaBpm(tala.name) : null;
-                      if (natural) setBpm(Math.min(speed === 4 ? MAX_BPM_4X : MAX_BPM, Math.max(30, Math.round(natural / speed))));
-                      setVoice(v.value);
-                    }}
-                    title={soon ? `${v.label} for ${v.value === "sollu" ? "Gati" : tala.name} is coming soon` : v.hint}
-                  >
-                    {v.label}
-                  </button>
-                );
-              })}
-              {tatkarOn(tala) && !thekaVoiceAt(tala.name, 60 / (bpm * speed)) && <span className="metronome__voice-note">Too fast to recite: only the tabla plays.</span>}
-              {solluOn && !gatiParts && !voiceAt(sollu, 60 / (bpm * speed)) && <span className="metronome__voice-note">Too fast to recite: only the mridangam plays.</span>}
+          {/* The theka (or sollu, or dharana) sits below the controls, just above its beats. The drum's own view has them already. */}
+          {hasBols && !thekaView && (
+            <div className="metronome__bols">
+              <span className="metronome__step-label">{system === "hindustani" ? "Theka" : system === "odissi" ? "Dharana" : "Sollu"}</span>
+              {(kalas ?? [{ label: "", speed }]).map(({ label, speed }, w) => (
+                <p key={w}>
+                  {label && <span className="metronome__kala">{label}</span>}
+                  {/* Written at the chosen speed: at 2× or 4× each beat holds two or four bols, so the cycle holds the
+                      theka two or four times; at 0.5× and 1.5× a held bol is marked ऽ, and it is written over two cycles. */}
+                  {(cyclesWritten(speed) === 2 ? [...sections, ...sections.map((sec) => ({ ...sec, beats: sec.beats.map((b) => b + tala.hands.length) }))] : sections).map(
+                    (sec, g, all) => (
+                      <Fragment key={g}>
+                        {/* A vibhag never breaks across lines, unless it is long; its bar stays at its end. */}
+                        <span className="metronome__vibhag" data-wrap={(system === "carnatic" && family === "gati") || speed > 1 || undefined}>
+                          {sec.beats.map((b, i) => {
+                            const parts = partsOf(b, speed);
+                            return (
+                              <Fragment key={b}>
+                                {i > 0 && " "}
+                                <span className="metronome__group" data-many={parts.length > 1 || undefined}>
+                                  {/* The bols of one beat are written together as one word, dhadhin; a long one may break between bols. */}
+                                  {parts.map((pos, k) => (
+                                    <Fragment key={k}>
+                                      {k > 0 && <wbr />}
+                                      {pos === null ? (
+                                        <span className="metronome__bol metronome__held">{system === "carnatic" ? "," : "ऽ"}</span>
+                                      ) : (
+                                        <span className="metronome__bol" data-active={(w === kalaNow && pos === bolPos) || undefined}>
+                                          {plainText(tala.bols[pos % tala.bols.length])}
+                                        </span>
+                                      )}
+                                    </Fragment>
+                                  ))}
+                                </span>
+                              </Fragment>
+                            );
+                          })}
+                          {g < all.length - 1 && (system === "hindustani" || system === "odissi" || isChapu) && <span className="metronome__bar"> |</span>}
+                        </span>{" "}
+                      </Fragment>
+                    ),
+                  )}
+                </p>
+              ))}
             </div>
           )}
 
-          <div className="metronome__cycle" aria-hidden="true">
-            {cycleRows(sections).map((row, r) => (
-              <div key={r} className="metronome__row">
-                {row.map((sec) => (
-                  <div
-                    key={sec.beats[0]}
-                    className="metronome__section"
-                    // On a phone each section's beats fill a grid: up to 6 in a row, longer ones in two rows.
-                    style={{ "--cols": sec.beats.length <= 6 ? sec.beats.length : Math.ceil(sec.beats.length / 2) } as CSSProperties}
-                  >
-                    <div className="metronome__beats">
-                      {sec.beats.map((b) => (
-                        <div key={b} className="metronome__beat" data-kind={kindOf(tala, b)} data-active={b === beat || undefined} data-sam={b === 0 || undefined}>
-                          <span className="metronome__num">{b + 1}</span>
-                          <span className="metronome__label">{footwork ? beatLabel(footwork[b]) : tala.hands[b]}</span>
-                        </div>
-                      ))}
+          {!thekaView && (
+            <div className="metronome__cycle" aria-hidden="true" {...(system === "carnatic" && angaLines(tala))}>
+              {(system === "carnatic" ? sections.map((sec) => [sec]) : cycleRows(sections)).map((row, r) => (
+                <div key={r} className="metronome__row">
+                  {row.map((sec) => (
+                    <div
+                      key={sec.beats[0]}
+                      className="metronome__section"
+                      // On a phone each section's beats fill a grid: up to 6 in a row, longer ones in two rows.
+                      style={{ "--cols": sec.beats.length <= 6 ? sec.beats.length : Math.ceil(sec.beats.length / 2) } as CSSProperties}
+                    >
+                      <div className="metronome__beats">
+                        {sec.beats.map((b) => (
+                          <div key={b} className="metronome__beat" data-kind={kindOf(tala, b)} data-active={b === beat || undefined} data-sam={b === 0 || undefined}>
+                            <span className="metronome__num">{b + 1}</span>
+                            <span className="metronome__label">{footwork ? beatLabel(footwork[b]) : tala.hands[b]}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {/* The section's mark (X, 2, 0, 3) sits under its first beat. */}
+                      <span className="metronome__mark">{sec.mark}</span>
                     </div>
-                    {/* The section's mark (X, 2, 0, 3) sits under its first beat. */}
-                    <span className="metronome__mark">{sec.mark}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
 
           <p className="metronome__status" aria-live="polite">
-            {`${playing ? `Cycle ${cycle} · ` : ""}${bpm} beats a minute${noSpeed ? "" : ` at ${SPEEDS.find((s) => s.value === speed)?.label}: ${SPEEDS.find((s) => s.value === speed)?.hint.toLowerCase()}`}.${playing ? "" : " Press Play to start."}`}
+            {`${playing ? `Cycle ${cycle} · ` : ""}${bpm} beats a minute${kalas ? `, kept the same through all three ${system === "carnatic" ? "kalas" : "laykaris"}` : ` at ${speedNow.label}: ${speedNow.hint.toLowerCase()}`}.${playing ? " Press Stop to change anything." : " Press Play to start."}`}
           </p>
-          {logOpen && !playing && practisedMs >= 60_000 && (
-            <PracticePopup minutes={Math.round(practisedMs / 60_000)} tala={tala.name} bpm={bpm} onClose={closeLog} />
-          )}
         </>
       )}
     </div>

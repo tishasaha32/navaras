@@ -4040,54 +4040,6 @@ body:has(.reader) .site-footer {
 .metronome__title strong {
   color: var(--ink);
 }
-.metronome__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 18px;
-}
-.metronome__play {
-  min-width: 104px;
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--rose);
-  color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  cursor: pointer;
-}
-.metronome__play[aria-pressed="true"] {
-  background: var(--maroon);
-}
-.metronome__field {
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.metronome__field select {
-  height: 40px;
-  padding: 0 10px;
-  border: 1.5px solid var(--line-input);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-}
-.metronome__tempo {
-  flex: 1 1 200px;
-}
-.metronome__tempo strong {
-  color: var(--ink);
-}
-.metronome__tempo input {
-  width: 100%;
-  height: 40px;
-  accent-color: var(--rose);
-}
 .metronome__speeds {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -4188,7 +4140,7 @@ body:has(.reader) .site-footer {
 .metronome__bols {
   display: grid;
   gap: 4px;
-  margin-bottom: 14px;
+  margin-top: 14px;
 }
 .metronome__bols p {
   margin: 0;
@@ -4204,11 +4156,16 @@ body:has(.reader) .site-footer {
   background: var(--gold-soft);
   color: var(--maroon-deep);
 }
-/* The bols of one beat stay together; at 2× or 4× a line under them joins them into the beat. */
+/* The bols of one beat stay together, with a line under them when there are several. */
 .metronome__group {
   white-space: nowrap;
 }
+/* A beat wider than the line (eight long bols on a phone) breaks between bols. */
 .metronome__group[data-many] {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.5;
   padding-bottom: 1px;
   border-bottom: 1.5px solid var(--gold);
 }
@@ -4498,47 +4455,19 @@ body:has(.reader) .site-footer {
 .metronome__beats-pick .metronome__options {
   flex: 1 1 auto;
 }
-.metronome__voice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-}
-.metronome__voice > span {
-  margin-right: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.metronome__voice button {
-  padding: 6px 14px;
-  border: 1.5px solid var(--line-gold);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.metronome__voice button[aria-pressed="true"] {
-  border-color: var(--rose);
-  background: var(--blush);
-}
-.metronome__voice > .metronome__voice-note {
-  flex-basis: 100%;
-  margin: 2px 0 0;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.metronome__voice button:disabled {
+/* While the metronome plays, nothing but Stop can be used, and it looks it; what is chosen stays readable. */
+.metronome__options button:disabled,
+.metronome__stepper :disabled,
+.metronome__pick select:disabled,
+.tabs__tab:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+.metronome__options button[aria-pressed="true"]:disabled {
+  opacity: 0.8;
+}
+button.metronome__hand:disabled {
+  cursor: default;
 }
 
 /* ---------- Homepage: tāla metronome feature ---------- */
@@ -4871,19 +4800,6 @@ body:has(.reader) .site-footer {
   .metronome__bols p {
     font-size: 17px;
     line-height: 1.8;
-  }
-
-  /* Play takes the full width; tempo sits under it. */
-  .metronome__controls {
-    gap: 10px;
-  }
-  .metronome__play {
-    flex: 1 1 100%;
-    height: 48px;
-    font-size: 16px;
-  }
-  .metronome__tempo {
-    flex-basis: 100%;
   }
 
   /* Beats fill the width: each section is a grid, small sections sit side by side. */
@@ -5442,28 +5358,7 @@ body:has(.reader) .site-footer {
   align-items: center;
 }
 
-/* Practice popup: after a minute or more of practice, a card at the foot of the screen offers to note it in Abhyas. */
-.practice-pop {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  z-index: 60;
-  width: min(440px, calc(100vw - 24px));
-  padding: 20px 22px 18px;
-  border: 1.5px solid var(--gold);
-  border-radius: 18px;
-  background: var(--ivory);
-  box-shadow: 0 18px 48px rgba(60, 20, 28, 0.28);
-  font-family: var(--font-body);
-  transform: translateX(-50%);
-  animation: practice-pop-in 0.28s ease-out;
-}
-@keyframes practice-pop-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 16px);
-  }
-}
+/* The words and buttons of the install pop-up (components/InstallApp.tsx). */
 .practice-pop__close {
   position: absolute;
   top: 8px;
@@ -5509,17 +5404,8 @@ body:has(.reader) .site-footer {
   gap: 10px;
 }
 @media (max-width: 640px) {
-  .practice-pop {
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    padding: 18px 18px 16px;
-  }
   .practice-pop__actions .btn {
     flex: 1 1 auto;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .practice-pop {
-    animation: none;
   }
 }
 
@@ -6619,9 +6505,8 @@ body:has(.reader) .site-footer {
   background: repeating-linear-gradient(135deg, #f1e4dc 0 3px, #e8d6cb 3px 6px);
 }
 
-/* Metronome: tala and speed dropdowns */
-.metronome__pick select,
-.metronome__speed select {
+/* Metronome: tala dropdown */
+.metronome__pick select {
   height: 44px;
   padding: 0 38px 0 14px;
   border: 1.5px solid var(--line-gold);
@@ -6637,13 +6522,302 @@ body:has(.reader) .site-footer {
 .metronome__pick select {
   max-width: 340px;
 }
-.metronome__pick select:focus-visible,
-.metronome__speed select:focus-visible {
+.metronome__pick select:focus-visible {
   outline: 2px solid var(--rose);
   outline-offset: 1px;
 }
-.metronome__speed {
-  flex: 0 1 220px;
+/* Metronome: the player bar. One dark bar holds the cycle's progress, Play, tempo, laykari and sound. */
+/* The bar folds by the room it has, not the screen: a lesson's column can be narrow on a wide screen. */
+.tala-player-room {
+  container-type: inline-size;
+}
+.tala-player {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 14px 11px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--maroon-deep), var(--maroon) 60%, #74263a);
+  color: var(--ivory);
+  box-shadow: 0 8px 20px rgba(74, 19, 29, 0.2);
+  overflow: hidden;
+}
+.tala-player :focus-visible {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: 2px;
+}
+.tala-player__progress {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 3px;
+  height: 4px;
+}
+.tala-player__progress i {
+  flex: 1 1 0;
+  background: linear-gradient(var(--gold-soft), var(--gold-soft)) no-repeat left / var(--done) 100% rgba(255, 251, 243, 0.2);
+}
+.metronome__play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: var(--maroon-deep);
+  cursor: pointer;
+  transition: transform 120ms, background 120ms;
+}
+.metronome__play:hover {
+  background: #ffd684;
+  transform: scale(1.06);
+}
+.metronome__play[aria-pressed="true"] {
+  background: var(--ivory);
+}
+.tala-player__tempo {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.tala-player__line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.tala-player__line > :first-child,
+.tala-player__caption {
+  color: rgba(255, 251, 243, 0.78);
+}
+.tala-player__line strong {
+  color: var(--gold-soft);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.tala-player__slide {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tala-player__slide button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ivory);
+  font: inherit;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tala-player__slide button:hover:not(:disabled) {
+  background: rgba(255, 251, 243, 0.16);
+}
+.tala-player__slide input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.tala-player__slide input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--gold-soft) var(--fill), rgba(255, 251, 243, 0.25) var(--fill));
+}
+.tala-player__slide input::-moz-range-track {
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--gold-soft) var(--fill), rgba(255, 251, 243, 0.25) var(--fill));
+}
+.tala-player__slide input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -5.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  appearance: none;
+}
+.tala-player__slide input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+/* The laykari: a small pill with the list itself laid, unseen, over all of it. */
+.tala-player__pick {
+  position: relative;
+  flex: none;
+  display: grid;
+  align-content: center;
+  width: 136px;
+  height: 46px;
+  padding: 0 28px 0 14px;
+  border-radius: 12px;
+  background: rgba(255, 251, 243, 0.12);
+  line-height: 1.25;
+}
+.tala-player__pick:hover:not([data-disabled]) {
+  background: rgba(255, 251, 243, 0.2);
+}
+.tala-player__pick:focus-within {
+  outline: 2px solid var(--gold-soft);
+  outline-offset: 2px;
+}
+.tala-player__pick::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border: solid var(--gold-soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.tala-player__caption {
+  font-size: 11.5px;
+}
+.tala-player__value {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tala-player__value small {
+  margin-left: 2px;
+  color: var(--gold-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.tala-player__pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  /* 16px or more, or iPhones zoom the page in when it is opened. */
+  font-size: 16px;
+  color: var(--ink);
+  cursor: pointer;
+}
+/* The sounds, joined in one switch. */
+.tala-player__sound {
+  flex: none;
+  display: flex;
+  height: 46px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 251, 243, 0.12);
+}
+.tala-player__sound button {
+  flex: 1 0 auto;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ivory);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tala-player__sound button:hover:not(:disabled, [aria-pressed="true"]) {
+  background: rgba(255, 251, 243, 0.12);
+}
+.tala-player__sound button[aria-pressed="true"] {
+  background: var(--gold-soft);
+  color: var(--maroon-deep);
+}
+.tala-player :disabled,
+.tala-player__pick[data-disabled] > :not(select) {
+  cursor: not-allowed;
+}
+.tala-player :disabled:not(select, [aria-pressed="true"]),
+.tala-player__pick[data-disabled] {
+  opacity: 0.45;
+}
+/* With less room: Play and the tempo, then the laykari and the sound under them. */
+@container (max-width: 759px) {
+  .tala-player {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 16px 12px 12px;
+  }
+  .tala-player__tempo {
+    flex-basis: calc(100% - 60px);
+  }
+  .tala-player__pick {
+    flex: 1 1 112px;
+    padding-left: 12px;
+  }
+  .tala-player__sound {
+    flex: 1 1 auto;
+  }
+  .tala-player__sound button {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+}
+
+/* All three kalas: each kala's name beside its own line of sollus, or over it on a phone. */
+.metronome__kala {
+  display: block;
+  color: var(--rose-deep);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (min-width: 641px) {
+  .metronome__bols p:has(> .metronome__kala) {
+    padding-left: 92px;
+  }
+  .metronome__kala {
+    display: inline-block;
+    width: 92px;
+    margin-left: -92px;
+  }
+}
+
+/* A link to note the practice in Abhyas, and how long it has been: at the right of the chart button's row, above the player. */
+.metronome .metronome__practised {
+  display: flex;
+  align-items: center;
+  float: right;
+  min-height: 40px;
+  margin: 0 4px 0 12px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.3;
+  text-align: right;
+  white-space: pre-wrap;
+}
+.metronome__note-row {
+  display: flow-root;
+  margin: -10px 0 8px;
+}
+.metronome__practised a {
+  color: var(--rose-deep);
+  font-weight: 700;
+}
+.metronome__practised[data-playing] {
+  visibility: hidden;
 }
 
 /* Metronome: the tala by hand */
@@ -6916,29 +7090,16 @@ body:has(.reader) .site-footer {
   font-weight: 700;
   cursor: pointer;
 }
+/* Beside the model: the bol, large, an arrow on either side, and the move under it. */
 .hand-stage__info {
-  display: grid;
-}
-.hand-stage__now,
-.hand-stage__detail {
-  grid-area: 1 / 1;
-  align-self: center;
-}
-.hand-stage__detail {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-}
-.metronome .hand-stage__now {
-  margin: 0;
-  color: var(--maroon);
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.6vw, 46px);
-  line-height: 1.1;
   text-align: center;
 }
-.hand-stage__info:not([data-playing]) .hand-stage__now,
-.hand-stage__info[data-playing] .hand-stage__detail {
+.hand-stage__info[data-playing] :is(.hand-stage__step button, .hand-stage__slow) {
   visibility: hidden;
 }
 .hand-stage__beat {
@@ -6948,50 +7109,62 @@ body:has(.reader) .site-footer {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.metronome .hand-stage__title {
-  margin: 0;
-  color: var(--maroon);
-  font-family: var(--font-display);
-  font-size: clamp(24px, 2.6vw, 32px);
-  line-height: 1.1;
-}
-.metronome .hand-stage__text {
-  margin: 0;
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 1.5;
-}
-.hand-stage__nav {
+.hand-stage__step {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
 }
-.hand-stage__nav button {
-  min-height: 38px;
-  padding: 0 14px;
+.hand-stage__step button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 4px;
   border: 1.5px solid var(--line-gold);
-  border-radius: 999px;
+  border-radius: 50%;
   background: #fff;
-  color: var(--ink);
+  color: var(--maroon);
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
   cursor: pointer;
 }
-.hand-stage__nav button:disabled {
-  opacity: 0.45;
-  cursor: default;
+.hand-stage__step button:hover {
+  background: var(--cream);
+}
+/* Every size of bol takes the same height, so nothing moves from beat to beat. */
+.hand-stage__bol {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 92px;
+  color: var(--maroon);
+  font-family: var(--font-display);
+  font-size: clamp(56px, 6vw, 76px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.hand-stage__bol[data-size="m"] {
+  font-size: clamp(34px, 3.8vw, 46px);
+}
+.hand-stage__bol[data-size="s"] {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+.hand-stage__move {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
 }
 .hand-stage__slow {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: 4px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--muted);
   cursor: pointer;
 }
 .hand-stage__slow input {
@@ -6999,14 +7172,13 @@ body:has(.reader) .site-footer {
   height: 18px;
   accent-color: var(--rose);
 }
-.metronome .hand-stage__tip {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
 /* The hand chart, folded away until asked for. */
 .metronome__chart {
-  margin: 4px 0 18px;
+  margin: 4px 0 14px;
+}
+/* The opened chart starts below the Abhyas link beside its button. */
+.metronome__chart > :not(summary) {
+  clear: both;
 }
 .metronome__chart > summary {
   display: inline-flex;
@@ -7056,6 +7228,28 @@ body:has(.reader) .site-footer {
 .metronome__chart .metronome__hands {
   margin: 0;
 }
+@media (max-width: 640px) {
+  .metronome__chart-count {
+    display: none;
+  }
+  /* Both fit side by side on a phone: a slimmer button, and the link on two lines. */
+  .metronome__chart > summary {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .metronome .metronome__practised {
+    display: block;
+    max-width: 122px;
+    margin: 0 0 0 6px;
+    padding-top: 2px;
+    font-size: 13.5px;
+  }
+  .metronome .metronome__note-row .metronome__practised {
+    max-width: none;
+    min-height: 0;
+    padding: 6px 0;
+  }
+}
 /* Hands in the chart are buttons that show their beat in 3D. */
 button.metronome__hand {
   border: 0;
@@ -7084,13 +7278,20 @@ button.metronome__hand[data-active] {
   .hand-stage__view {
     min-height: 290px;
   }
-  /* While playing on a phone the details fold away, so the card is just the hands and the move. */
-  .hand-stage__info[data-playing] .hand-stage__detail {
-    display: none;
+  .hand-stage__info {
+    gap: 2px;
+    padding-bottom: 4px;
   }
-  .metronome .hand-stage__now {
-    padding: 0 0 4px;
-    font-size: 26px;
+  .hand-stage__bol {
+    min-height: 62px;
+    font-size: 50px;
+  }
+  .hand-stage__bol[data-size="m"] {
+    font-size: 36px;
+  }
+  /* While playing on a phone the count and Slow motion fold away, so the card is just the hands, the bol and the move. */
+  .hand-stage__info[data-playing] :is(.hand-stage__beat, .hand-stage__slow) {
+    display: none;
   }
   /* While playing, the hands stick just under the site header, a little smaller, so the beats
      below (tali, khali, counts) can be scrolled into view beneath them. Stopped, they scroll away. */
@@ -7104,6 +7305,212 @@ button.metronome__hand[data-active] {
   }
   .hand-stage[data-playing] .hand-stage__view {
     min-height: 230px;
+  }
+}
+
+/* Tabla and Mridangam: the bol or sollu sounding now, large, over the cycle laid out beat by beat. */
+.theka-stage {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 16px;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fff8ec, #f6e6cc);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.theka-stage__now {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 70%, #fffdf8 0%, #f7e8d2 70%, #efd9b8 100%);
+}
+.theka-stage__bol {
+  color: var(--maroon);
+  font-family: var(--font-display);
+  font-size: clamp(48px, 7vw, 76px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.theka-stage__cycle {
+  display: grid;
+  gap: 8px;
+}
+.theka-stage__row {
+  display: flex;
+  gap: 14px;
+}
+.theka-stage__section {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 4px;
+  flex: var(--n) 1 0;
+  min-width: 0;
+}
+.theka-stage__beats {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 6px;
+}
+.theka-stage__beat {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 6px 4px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--ivory);
+  transition: background 60ms;
+}
+.theka-stage__beat[data-sam] {
+  border-color: var(--gold);
+}
+.theka-stage__beat[data-active] {
+  border-color: var(--rose);
+  background: var(--gold-soft);
+}
+.theka-stage__num {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.theka-stage__bols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.theka-stage__bols[data-many] {
+  font-size: 15.5px;
+}
+.theka-stage__bols > span {
+  padding: 0 4px;
+  border-radius: 6px;
+}
+.theka-stage__bols > [data-held] {
+  color: var(--muted);
+  font-weight: 400;
+}
+.theka-stage__bols > [data-active] {
+  background: var(--rose);
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .theka-stage {
+    padding: 10px;
+  }
+  .theka-stage__row {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  .theka-stage__section {
+    flex: 1 1 calc(var(--cols) * 60px);
+  }
+  .theka-stage__cycle[data-dense] .theka-stage__section {
+    flex-basis: 100%;
+  }
+  .theka-stage__beats {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  }
+  .theka-stage__bols {
+    font-size: 18px;
+  }
+  .theka-stage__bols[data-many] {
+    font-size: 14.5px;
+  }
+  .theka-stage__bols > span {
+    padding: 0 2px;
+  }
+  .theka-stage__beat {
+    padding-inline: 2px;
+  }
+}
+
+/* Carnatic: every anga on a line of its own, the beats in columns of one width down the lines, in the
+   cycle, the Mridangam's view and the hand chart. */
+.metronome__cycle[data-lines] {
+  gap: 8px;
+}
+[data-lines] .metronome__row,
+[data-lines] .theka-stage__row {
+  display: block;
+}
+[data-lines] .metronome__beats {
+  display: grid;
+  grid-template-columns: repeat(var(--most), minmax(0, 56px));
+}
+[data-lines] .metronome__beat {
+  width: auto;
+}
+[data-lines] .theka-stage__beats {
+  grid-template-columns: repeat(var(--most), minmax(0, 1fr));
+}
+.metronome__hands[data-lines] .metronome__hands-part {
+  flex: 1 0 100%;
+}
+.metronome__hands[data-lines] .metronome__hands-beats {
+  grid-template-columns: repeat(var(--most), minmax(0, 1fr));
+}
+[data-lines="plain"] .metronome__mark {
+  display: none;
+}
+@media (min-width: 761px) {
+  /* The anga's name stands beside its line. */
+  [data-lines="named"] .metronome__section,
+  [data-lines="named"] .theka-stage__section {
+    grid-template: auto / 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  [data-lines="named"] .theka-stage__beats {
+    align-items: stretch;
+  }
+  [data-lines="named"] .metronome__mark {
+    order: -1;
+    min-height: 0;
+  }
+  [data-lines] .theka-stage__beat {
+    min-height: 62px;
+  }
+}
+@media (max-width: 760px) {
+  /* Seven or nine beats side by side on a phone. */
+  [data-long] .metronome__beats,
+  [data-long] .theka-stage__beats {
+    gap: 4px;
+  }
+  [data-long] .metronome__label,
+  [data-long].metronome__hands .metronome__hand-name {
+    font-size: 10px;
+  }
+  [data-long] .metronome__num {
+    font-size: 15px;
+  }
+  [data-long="9"] .metronome__beats,
+  [data-long="9"] .theka-stage__beats {
+    gap: 3px;
+  }
+  [data-long="9"] .metronome__beat,
+  [data-long="9"] .theka-stage__beat {
+    border-width: 1px;
+    border-radius: 8px;
+  }
+  [data-long="9"] .metronome__label,
+  [data-long="9"].metronome__hands .metronome__hand-name {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+  [data-long] .theka-stage__beat {
+    padding-inline: 0;
   }
 }
 
